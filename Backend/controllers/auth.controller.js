@@ -2,123 +2,173 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { User } = require("../models");
-const { AppError } = require("../utils/AppError");
+const AppError = require("../utils/AppError");
+const totp = require("../utils/totp");
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+const signTokens = (user) => {
+  const payload = { userId: user._id, tv: user.tokenVersion || 0 };
+  return {
+    accessToken: jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "15m" }),
+    refreshToken: jwt.sign(payload, process.env.JWT_REFRESH_SECRET, { expiresIn: "7d" }),
+  };
+};
 
-const signTokens = (userId) => ({
-  accessToken: jwt.sign(
-    { userId },
-    process.env.JWT_SECRET,
-    { expiresIn: "15m" }
-  ),
-  refreshToken: jwt.sign(
-    { userId },
-    process.env.JWT_REFRESH_SECRET,
-    { expiresIn: "7d" }
-  ),
-});
+const USERNAME_RE = /^[a-zA-Z0-9_]{3,30}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-// ── Controllers ───────────────────────────────────────────────────────────────
+const ok = (res, status, user, extra = {}) =>
+  res.status(status).json({ success: true, status: "success", user, ...extra });
 
-/**
- * POST /api/auth/register
- * Body: { username, email, password }
- */
+// POST /api/auth/register  { username, email, password }
 exports.register = async (req, res, next) => {
   try {
     const { username, email, password } = req.body;
+    if (!username || !email || !password) throw new AppError("username, email and password are required", 400);
+    if (!USERNAME_RE.test(username)) throw new AppError("Username must be 3–30 letters, numbers or underscores", 400);
+    if (!EMAIL_RE.test(email)) throw new AppError("Enter a valid email address", 400);
+    if (password.length < 8) throw new AppError("Password must be at least 8 characters", 400);
 
-    if (!username || !email || !password) {
-      throw new AppError("username, email and password are required", 400);
-    }
-    if (password.length < 6) {
-      throw new AppError("Password must be at least 6 characters", 400);
-    }
-
-    const existing = await User.findOne({ $or: [{ email }, { username }] });
+    const existing = await User.findOne({ $or: [{ email: email.toLowerCase() }, { username }] });
     if (existing) throw new AppError("Username or email is already taken", 409);
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await User.create({ username, email, passwordHash });
 
-    const tokens = signTokens(user._id);
-
-    res.status(201).json({ success: true, user, ...tokens });
-  } catch (err) {
-    next(err);
-  }
+    ok(res, 201, user, signTokens(user));
+  } catch (err) { next(err); }
 };
 
-/**
- * POST /api/auth/login
- * Body: { email, password }
- */
+// POST /api/auth/login  { email | identifier, password, otp? }
 exports.login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) throw new AppError("email and password are required", 400);
+    const identifier = req.body.identifier || req.body.email;
+    const { password, otp } = req.body;
+    if (!identifier || !password) throw new AppError("email and password are required", 400);
 
-    const user = await User.findByCredentials(email, password);
+    const user = await User.findByCredentials(identifier, password);
     if (!user) throw new AppError("Invalid email or password", 401);
+    if (user.isBanned) throw new AppError(`Account suspended${user.banReason ? `: ${user.banReason}` : ""}`, 403);
 
-    const tokens = signTokens(user._id);
+    if (user.twoFAEnabled) {
+      if (!otp) return res.status(200).json({ success: true, status: "2fa_required", requires2FA: true });
+      if (!totp.verify(user.twoFASecret, otp)) throw new AppError("Invalid authentication code", 401);
+    }
 
-    res.json({ success: true, user, ...tokens });
-  } catch (err) {
-    next(err);
-  }
+    user.lastSeenAt = new Date();
+    await user.save();
+    const fresh = await User.findById(user._id);
+    ok(res, 200, fresh, signTokens(user));
+  } catch (err) { next(err); }
 };
 
-/**
- * POST /api/auth/refresh
- * Body: { refreshToken }
- */
+// POST /api/auth/refresh  { refreshToken }
 exports.refresh = async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken) throw new AppError("refreshToken is required", 400);
 
     let payload;
-    try {
-      payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-    } catch {
-      throw new AppError("Invalid or expired refresh token", 401);
-    }
+    try { payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET); }
+    catch { throw new AppError("Invalid or expired refresh token", 401); }
 
-    // Ensure user still exists
-    const user = await User.findById(payload.userId).select("_id");
+    const user = await User.findById(payload.userId).select("_id tokenVersion isBanned");
     if (!user) throw new AppError("User not found", 401);
+    if ((payload.tv || 0) !== (user.tokenVersion || 0)) throw new AppError("Session expired", 401);
+    if (user.isBanned) throw new AppError("Account suspended", 403);
 
-    res.json({ success: true, ...signTokens(user._id) });
-  } catch (err) {
-    next(err);
-  }
+    res.json({ success: true, status: "success", ...signTokens(user) });
+  } catch (err) { next(err); }
 };
 
-/**
- * POST /api/auth/change-password   (requires authentication)
- * Body: { currentPassword, newPassword }
- */
+// GET /api/auth/me
+exports.me = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).select("+pin").populate("badges");
+    ok(res, 200, user);
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/logout  — revokes every refresh token for this account
+exports.logout = async (req, res, next) => {
+  try {
+    await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } });
+    res.json({ success: true, status: "success", message: "Logged out" });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/change-password  { currentPassword, newPassword }
 exports.changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!currentPassword || !newPassword) {
-      throw new AppError("currentPassword and newPassword are required", 400);
-    }
-    if (newPassword.length < 6) {
-      throw new AppError("New password must be at least 6 characters", 400);
-    }
+    if (!currentPassword || !newPassword) throw new AppError("currentPassword and newPassword are required", 400);
+    if (newPassword.length < 8) throw new AppError("New password must be at least 8 characters", 400);
 
     const user = await User.findById(req.user._id).select("+passwordHash");
-    const valid = await user.comparePassword(currentPassword);
-    if (!valid) throw new AppError("Current password is incorrect", 400);
+    if (!(await user.comparePassword(currentPassword))) throw new AppError("Current password is incorrect", 400);
 
     user.passwordHash = await bcrypt.hash(newPassword, 12);
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out other devices
     await user.save();
 
-    res.json({ success: true, message: "Password updated successfully" });
-  } catch (err) {
-    next(err);
-  }
+    res.json({ success: true, status: "success", message: "Password updated", ...signTokens(user) });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/pin  { password, pin }  (pin = null/"" removes it)
+exports.setPin = async (req, res, next) => {
+  try {
+    const { password, pin } = req.body;
+    if (!password) throw new AppError("Password is required", 400);
+    const user = await User.findById(req.user._id).select("+passwordHash +pin");
+    if (!(await user.comparePassword(password))) throw new AppError("Password is incorrect", 400);
+
+    if (!pin) {
+      user.pin = null;
+    } else {
+      if (!/^\d{4,6}$/.test(String(pin))) throw new AppError("PIN must be 4–6 digits", 400);
+      user.pin = await bcrypt.hash(String(pin), 10);
+    }
+    await user.save();
+    res.json({ success: true, status: "success", hasPin: Boolean(user.pin) });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/2fa/setup  → { secret, otpauthUrl }
+exports.setup2FA = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).select("+twoFASecret email");
+    if (user.twoFAEnabled) throw new AppError("Two-factor authentication is already enabled", 400);
+    user.twoFASecret = totp.generateSecret();
+    await user.save();
+    res.json({
+      success: true, status: "success",
+      secret: user.twoFASecret,
+      otpauthUrl: totp.otpauthUrl(user.twoFASecret, user.email),
+    });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/2fa/enable  { otp }
+exports.enable2FA = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).select("+twoFASecret");
+    if (!user.twoFASecret) throw new AppError("Run 2FA setup first", 400);
+    if (!totp.verify(user.twoFASecret, req.body.otp)) throw new AppError("Invalid authentication code", 400);
+    user.twoFAEnabled = true;
+    await user.save();
+    res.json({ success: true, status: "success", twoFAEnabled: true });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/2fa/disable  { password, otp }
+exports.disable2FA = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).select("+passwordHash +twoFASecret");
+    if (!(await user.comparePassword(req.body.password || ""))) throw new AppError("Password is incorrect", 400);
+    if (!totp.verify(user.twoFASecret, req.body.otp)) throw new AppError("Invalid authentication code", 400);
+    user.twoFAEnabled = false;
+    user.twoFASecret = null;
+    await user.save();
+    res.json({ success: true, status: "success", twoFAEnabled: false });
+  } catch (err) { next(err); }
 };

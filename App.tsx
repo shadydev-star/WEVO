@@ -1,140 +1,147 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { ThemeProvider, useTheme, DarkColors, LightColors } from './context/ThemeContext';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts, Sora_600SemiBold, Sora_700Bold } from '@expo-google-fonts/sora';
 
-// Import all screens
+import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { NavProvider, useNav, Route } from './context/NavContext';
+import { RealtimeProvider, useRealtime } from './context/RealtimeContext';
+import { ToastProvider } from './components/Toast';
+import TabBar from './components/TabBar';
+import Logo from './components/Logo';
+import Glow from './components/Glow';
+
+import WelcomeScreen from './screens/WelcomeScreen';
+import AuthScreen from './screens/AuthScreen';
+import LockScreen from './screens/LockScreen';
 import ProfileScreen from './screens/ProfileScreen';
+import UserProfileScreen from './screens/UserProfileScreen';
 import ChatScreen from './screens/ChatScreen';
+import ChatRoomScreen from './screens/ChatRoomScreen';
 import ServersScreen from './screens/ServersScreen';
+import ServerDetailScreen from './screens/ServerDetailScreen';
 import NotificationsScreen from './screens/NotificationsScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import WalletScreen from './screens/WalletScreen';
+import SecurityScreen from './screens/SecurityScreen';
+import ModerationScreen from './screens/ModerationScreen';
+import BlockedScreen from './screens/BlockedScreen';
 
-function MainApp() {
-  const [activeTab, setActiveTab] = useState('Profile');
-  const insets = useSafeAreaInsets();
-  const { theme, colors } = useTheme();
+const native = Platform.OS !== 'web';
 
-  const renderScreen = () => {
-    switch(activeTab) {
-      case 'Profile': return <ProfileScreen />;
-      case 'Chat': return <ChatScreen />;
-      case 'Servers': return <ServersScreen />;
-      case 'Notifications': return <NotificationsScreen />;
-      case 'Settings': return <SettingsScreen />;
-      default: return <ProfileScreen />;
-    }
-  };
+/** Slides a pushed screen in over the tabs. */
+function Overlay({ route, depth }: { route: Route; depth: number }) {
+  const { colors } = useTheme();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(v, { toValue: 1, useNativeDriver: native, speed: 20, bounciness: 2 }).start(); }, [v]);
 
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    screenContainer: {
-      flex: 1,
-    },
-    tabBar: {
-      flexDirection: 'row',
-      backgroundColor: colors.tabBar || (theme === 'dark' ? '#0a0a0a' : '#FFFFFF'),
-      paddingVertical: 8,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-      paddingBottom: insets.bottom,
-    },
-    tabItem: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 4,
-    },
-    tabLabel: {
-      fontSize: 12,
-      marginTop: 4,
-      color: colors.textSecondary,
-    },
-    tabLabelActive: {
-      color: colors.gold,
-    },
-  });
+  const p = route.params || {};
+  let body: React.ReactNode = null;
+  switch (route.name) {
+    case 'UserProfile': body = <UserProfileScreen userId={p.userId} />; break;
+    case 'ChatRoom': body = <ChatRoomScreen gameId={p.gameId} serverId={p.serverId} title={p.title} />; break;
+    case 'ServerDetail': body = <ServerDetailScreen serverId={p.serverId} />; break;
+    case 'Wallet': body = <WalletScreen />; break;
+    case 'Security': body = <SecurityScreen />; break;
+    case 'Moderation': body = <ModerationScreen />; break;
+    case 'Blocked': body = <BlockedScreen />; break;
+  }
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, {
+        backgroundColor: colors.background, zIndex: depth, opacity: v,
+        transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }],
+      }]}
+    >
+      {body}
+    </Animated.View>
+  );
+}
+
+function Main() {
+  const { colors } = useTheme();
+  const { tab, setTab, stack, pop } = useNav();
+  const { unread } = useRealtime();
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stack.length > 0) { pop(); return true; }
+      if (tab !== 'Profile') { setTab('Profile'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [stack.length, tab, pop, setTab]);
+
+  const Screen =
+    tab === 'Profile' ? ProfileScreen :
+    tab === 'Chat' ? ChatScreen :
+    tab === 'Servers' ? ServersScreen :
+    tab === 'Notifications' ? NotificationsScreen : SettingsScreen;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.screenContainer}>
-        {renderScreen()}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1 }}>
+        <Screen />
+        {stack.map((r, i) => <Overlay key={r.key} route={r} depth={10 + i} />)}
       </View>
-      
-      <View style={styles.tabBar}>
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Profile')}>
-          <Ionicons 
-            name={activeTab === 'Profile' ? 'person' : 'person-outline'} 
-            size={24} 
-            color={activeTab === 'Profile' ? colors.gold : colors.textSecondary} 
-          />
-          <Text style={[styles.tabLabel, activeTab === 'Profile' && styles.tabLabelActive]}>
-            Profile
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Chat')}>
-          <Ionicons 
-            name={activeTab === 'Chat' ? 'chatbubble' : 'chatbubble-outline'} 
-            size={24} 
-            color={activeTab === 'Chat' ? colors.gold : colors.textSecondary} 
-          />
-          <Text style={[styles.tabLabel, activeTab === 'Chat' && styles.tabLabelActive]}>
-            Chat
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Servers')}>
-          <Ionicons 
-            name={activeTab === 'Servers' ? 'server' : 'server-outline'} 
-            size={24} 
-            color={activeTab === 'Servers' ? colors.gold : colors.textSecondary} 
-          />
-          <Text style={[styles.tabLabel, activeTab === 'Servers' && styles.tabLabelActive]}>
-            Servers
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Notifications')}>
-          <Ionicons 
-            name={activeTab === 'Notifications' ? 'notifications' : 'notifications-outline'} 
-            size={24} 
-            color={activeTab === 'Notifications' ? colors.gold : colors.textSecondary} 
-          />
-          <Text style={[styles.tabLabel, activeTab === 'Notifications' && styles.tabLabelActive]}>
-            Alerts
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Settings')}>
-          <Ionicons 
-            name={activeTab === 'Settings' ? 'settings' : 'settings-outline'} 
-            size={24} 
-            color={activeTab === 'Settings' ? colors.gold : colors.textSecondary} 
-          />
-          <Text style={[styles.tabLabel, activeTab === 'Settings' && styles.tabLabelActive]}>
-            Settings
-          </Text>
-        </TouchableOpacity>
-      </View>
+      {stack.length === 0 && <TabBar active={tab} onChange={setTab} badges={{ Notifications: unread }} />}
+    </View>
+  );
+}
+
+function Splash() {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#05030D', alignItems: 'center', justifyContent: 'center' }}>
+      <Glow size={380} opacity={0.4} style={{ position: 'absolute' }} />
+      <Logo size={190} />
+    </View>
+  );
+}
+
+function Root() {
+  const { user, booting, biometric } = useAuth();
+  const { isDark, colors } = useTheme();
+  const [stage, setStage] = useState<'welcome' | 'login' | 'register'>('welcome');
+
+  useEffect(() => { if (!user) setStage('welcome'); }, [user]);
+
+  let content: React.ReactNode;
+  let forceLight = false;
+  if (booting) { content = <Splash />; forceLight = true; }
+  else if (!user) {
+    forceLight = true; // welcome + auth are always dark-branded
+    content = stage === 'welcome'
+      ? <WelcomeScreen onCreate={() => setStage('register')} onSignIn={() => setStage('login')} />
+      : <AuthScreen key={stage} initial={stage} onBack={() => setStage('welcome')} />;
+  } else if (biometric.locked) { content = <LockScreen />; forceLight = true; }
+  else content = <Main />;
+
+  return (
+    <View style={[{ flex: 1, backgroundColor: forceLight ? '#05030D' : colors.background }, Platform.OS === 'web' ? ({ minHeight: '100vh' } as any) : null]}>
+      <StatusBar style={forceLight || isDark ? 'light' : 'dark'} />
+      {content}
     </View>
   );
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ Sora_600SemiBold, Sora_700Bold });
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#05030D' }} />;
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <MainApp />
+        <ToastProvider>
+          <AuthProvider>
+            <NavProvider>
+              <RealtimeProvider>
+                <Root />
+              </RealtimeProvider>
+            </NavProvider>
+          </AuthProvider>
+        </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

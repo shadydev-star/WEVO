@@ -1,274 +1,212 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl, Text, View, Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
-import { createProfileStyles } from '../styles/profileStyles';
+import { useAuth } from '../context/AuthContext';
+import { useNav } from '../context/NavContext';
+import { api, filePart, resolveUrl } from '../services/api';
+import { choosePhoto } from '../services/media';
+import { Button, Card, CountUp, EmptyState, Field, IconButton, ListSkeleton, Pill, PressableScale, Segmented, Sheet, FadeIn, timeAgo, Coins } from '../components/ui';
+import ProfileHeader, { Stat } from '../components/ProfileHeader';
+import PostCard from '../components/PostCard';
+import GameRow from '../components/GameRow';
+import EditProfileSheet from '../components/EditProfileSheet';
+import AdvertiseSheet from '../components/AdvertiseSheet';
+import { useToast } from '../components/Toast';
+import { gameLabel } from '../constants/config';
+import { Fonts, Type } from '../styles/tokens';
+import type { Ad, Game, Post, User } from '../types';
+
+type TabId = 'posts' | 'matches' | 'ads';
 
 export default function ProfileScreen() {
   const { colors } = useTheme();
-  const styles = createProfileStyles(colors);
-  
-  const [isEditing, setIsEditing] = useState(false);
-  const [bio, setBio] = useState(
-    '🏆 Professional gamer | COD & FIFA specialist | Available for high-stake matches'
+  const { user: authUser, patchUser } = useAuth();
+  const nav = useNav();
+  const toast = useToast();
+  const insets = useSafeAreaInsets();
+
+  const [me, setMe] = useState<User | null>(null);
+  const [tab, setTab] = useState<TabId>('posts');
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
+  const [ads, setAds] = useState<Ad[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [adOpen, setAdOpen] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+
+  const load = useCallback(async (silent = false) => {
+    if (!authUser) return;
+    silent ? setRefreshing(true) : setLoading(true);
+    try {
+      const [p, po, gh, ad] = await Promise.all([
+        api.get('/api/profile/me'),
+        api.get(`/api/profile/${authUser.id}/posts`),
+        api.get('/api/game/history', { limit: 30 }),
+        api.get('/api/ads/mine'),
+      ]);
+      setMe(p.data.user);
+      patchUser({ coinBalance: p.data.user.coinBalance, badges: p.data.user.badges, photoUrl: p.data.user.photoUrl, bio: p.data.user.bio });
+      setPosts(po.data.posts);
+      setGames(gh.data.games);
+      setAds(ad.data.ads);
+      setError(null);
+    } catch (e: any) { setError(e.message); }
+    finally { setLoading(false); setRefreshing(false); }
+  }, [authUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { load(); }, [load]);
+
+  const data: any[] = tab === 'posts' ? posts : tab === 'matches' ? games : ads;
+
+  const header = me && (
+    <View>
+      <ProfileHeader user={me} topInset={insets.top}>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+          <Button title="Edit profile" icon="create-outline" variant="outline" size="sm" full={false} onPress={() => setEditOpen(true)} />
+          <Button title="New post" icon="add" size="sm" full={false} onPress={() => setComposeOpen(true)} />
+        </View>
+      </ProfileHeader>
+
+      <View style={{ paddingHorizontal: 20, marginTop: 20 }}>
+        <FadeIn>
+          <PressableScale onPress={() => nav.push('Wallet')}>
+            <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+              style={{ borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center', shadowColor: colors.gold, shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '700', letterSpacing: 0.6 }}>COIN BALANCE</Text>
+                <CountUp value={me.coinBalance ?? 0} style={{ color: '#fff', fontFamily: Fonts.display, fontSize: 32, marginTop: 4 }} />
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 12, height: 36, borderRadius: 18 }}>
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Wallet</Text>
+                <Ionicons name="chevron-forward" size={14} color="#fff" />
+              </View>
+            </LinearGradient>
+          </PressableScale>
+        </FadeIn>
+
+        <FadeIn delay={80}>
+          <Card style={{ flexDirection: 'row', marginTop: 14, paddingVertical: 18 }}>
+            <Stat label="Wins" value={me.wins ?? 0} />
+            <Stat label="Losses" value={me.losses ?? 0} />
+            <Stat label="Win rate" value={me.winRate ?? 0} suffix="%" />
+            <Stat label="Followers" value={me.followerCount ?? 0} />
+          </Card>
+        </FadeIn>
+
+        {!!me.badges?.length && (
+          <FadeIn delay={140}>
+            <Text style={[Type.heading, { color: colors.textPrimary, marginTop: 20, marginBottom: 10 }]}>Achievements</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {me.badges.map((b) => (
+                <View key={b.id} style={{ alignItems: 'center', width: 76 }}>
+                  <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.goldLight, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.gold }}>
+                    <Ionicons name={(b.iconUrl as any) || 'ribbon'} size={24} color={colors.textGold} />
+                  </View>
+                  <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 11, textAlign: 'center', marginTop: 5, fontWeight: '600' }}>{b.name}</Text>
+                </View>
+              ))}
+            </View>
+          </FadeIn>
+        )}
+
+        <View style={{ marginTop: 22, marginBottom: 14 }}>
+          <Segmented<TabId> value={tab} onChange={setTab} options={[{ id: 'posts', label: 'Posts' }, { id: 'matches', label: 'Matches' }, { id: 'ads', label: 'Advertise' }]} />
+        </View>
+        {tab === 'ads' && (
+          <Button title="Advertise a game with coins" icon="megaphone-outline" onPress={() => setAdOpen(true)} style={{ marginBottom: 14 }} />
+        )}
+      </View>
+    </View>
   );
 
-  const profile = {
-    name: 'GameMasterPro',
-    handle: '@gamemaster_pro',
-    coins: 12450,
-    wins: 156,
-    losses: 89,
-    winRate: 64,
-    followers: 2400,
-    following: 532,
-    achievements: ['Champion', 'Sharpshooter', 'Veteran', 'Rising Star'],
-  };
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <FlatList
+        data={loading ? [] : data}
+        keyExtractor={(i: any) => i.id}
+        ListHeaderComponent={header || undefined}
+        contentContainerStyle={{ paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.gold} />}
+        renderItem={({ item }) => (
+          <View style={{ paddingHorizontal: 20 }}>
+            {tab === 'posts' ? <PostCard post={item} mine onDeleted={(id) => setPosts((p) => p.filter((x) => x.id !== id))} />
+              : tab === 'matches' ? <GameRow game={item} meId={authUser!.id} />
+              : <AdRow ad={item} />}
+          </View>
+        )}
+        ListEmptyComponent={
+          loading ? <View style={{ paddingTop: 40 }}><ListSkeleton rows={4} /></View> :
+          error ? <EmptyState icon="cloud-offline-outline" title="Couldn’t load your profile" subtitle={error} action="Retry" onAction={() => load()} /> :
+          tab === 'posts' ? <EmptyState icon="images-outline" title="No posts yet" subtitle="Share a win, a highlight or what you’re playing." action="Write a post" onAction={() => setComposeOpen(true)} /> :
+          tab === 'matches' ? <EmptyState icon="game-controller-outline" title="No matches yet" subtitle="Join a server and send your first challenge." action="Find players" onAction={() => nav.setTab('Servers')} /> :
+          <EmptyState icon="megaphone-outline" title="No ads yet" subtitle="Promote a game to get challengers fast." />
+        }
+      />
+      <EditProfileSheet visible={editOpen} onClose={() => setEditOpen(false)} onSaved={() => load(true)} />
+      <AdvertiseSheet visible={adOpen} onClose={() => setAdOpen(false)} onCreated={() => load(true)} />
+      <ComposeSheet visible={composeOpen} onClose={() => setComposeOpen(false)} onPosted={(p) => { setPosts((x) => [p, ...x]); setTab('posts'); }} />
+    </View>
+  );
+}
 
-  const [posts, setPosts] = useState([
-    {
-      id: 1,
-      game: 'Call of Duty',
-      result: 'Victory',
-      opponent: 'ShadowGamer',
-      coins: 500,
-      time: '2 hours ago',
-      likes: 24,
-      comments: 8,
-      liked: false,
-    },
-    {
-      id: 2,
-      game: 'FIFA 24',
-      result: 'Defeat',
-      opponent: 'ProKicker99',
-      coins: -300,
-      time: '1 day ago',
-      likes: 10,
-      comments: 3,
-      liked: false,
-    },
-    {
-      id: 3,
-      game: 'Fortnite',
-      result: 'Victory',
-      opponent: 'BuildMaster',
-      coins: 750,
-      time: '2 days ago',
-      likes: 42,
-      comments: 12,
-      liked: false,
-    },
-  ]);
+function AdRow({ ad }: { ad: Ad }) {
+  const { colors } = useTheme();
+  const live = new Date(ad.expiresAt) > new Date();
+  return (
+    <Card style={{ marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ color: colors.textPrimary, fontWeight: '800', flex: 1, fontSize: 15 }} numberOfLines={1}>{ad.title}</Text>
+        <Pill label={live ? 'LIVE' : 'ENDED'} tone={live ? 'success' : 'muted'} />
+      </View>
+      <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>{gameLabel(ad.gameType)}{ad.sponsored ? ' · Sponsored' : ''}</Text>
+      <View style={{ flexDirection: 'row', gap: 18, marginTop: 10 }}>
+        <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{ad.impressions} views</Text>
+        <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{ad.clicks} taps</Text>
+        <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{ad.cost.toLocaleString()} coins</Text>
+      </View>
+    </Card>
+  );
+}
 
-  const toggleLike = (id: number) => {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === id
-          ? {
-              ...post,
-              liked: !post.liked,
-              likes: post.liked ? post.likes - 1 : post.likes + 1,
-            }
-          : post
-      )
-    );
+function ComposeSheet({ visible, onClose, onPosted }: { visible: boolean; onClose: () => void; onPosted: (p: Post) => void }) {
+  const { colors } = useTheme();
+  const toast = useToast();
+  const [text, setText] = useState('');
+  const [image, setImage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (visible) { setText(''); setImage(null); } }, [visible]);
+
+  const post = async () => {
+    if (!text.trim() && !image) return toast.show('Write something or add a photo.', 'error');
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('content', text.trim());
+      if (image) form.append('image', filePart(image, 'post.jpg'));
+      const res = await api.upload('POST', '/api/profile/posts', form);
+      onPosted(res.data.post);
+      onClose();
+    } catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      
-      {/* HEADER */}
-      <View style={styles.headerCard}>
-        <View style={styles.topRow}>
-          <View style={styles.avatarCircle}>
-            <Ionicons name="game-controller" size={28} color="#fff" />
-          </View>
-
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.name}>{profile.name}</Text>
-            <Text style={styles.handle}>{profile.handle}</Text>
-
-            <View style={styles.coinRow}>
-              <Ionicons name="logo-bitcoin" size={16} color={colors.gold} />
-              <Text style={styles.coins}>
-                {profile.coins.toLocaleString()} Coins
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={styles.editBtn}
-            onPress={() => setIsEditing(true)}
-          >
-            <Ionicons name="create-outline" size={16} color="#000" />
-            <Text style={styles.editText}>Edit</Text>
-          </TouchableOpacity>
+    <Sheet visible={visible} onClose={onClose} title="New post" footer={<Button title="Post" onPress={post} loading={busy} />}>
+      <Field value={text} onChangeText={setText} multiline placeholder="What’s happening on the leaderboard?" maxLength={1000} />
+      {image ? (
+        <View style={{ marginBottom: 12 }}>
+          <Image source={{ uri: image }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16 }} />
+          <View style={{ position: 'absolute', top: 8, right: 8 }}><IconButton icon="close" size={32} onPress={() => setImage(null)} /></View>
         </View>
-
-        {/* STATS */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={[styles.statValue, { color: colors.success }]}>
-              {profile.winRate}%
-            </Text>
-            <Text style={styles.statLabel}>Win Rate</Text>
-          </View>
-        </View>
-
-        {/* FOLLOW */}
-        <View style={styles.followRow}>
-          <Text style={styles.followText}>
-            {profile.followers.toLocaleString()} Followers
-          </Text>
-          <Text style={styles.followText}>
-            {profile.following} Following
-          </Text>
-        </View>
-      </View>
-
-      {/* BIO */}
-      <Text style={styles.bio}>{bio}</Text>
-
-      {/* ACHIEVEMENTS */}
-      <Text style={styles.sectionTitle}>ACHIEVEMENTS</Text>
-      <View style={styles.achievementsRow}>
-        {profile.achievements.map((ach, i) => (
-          <View key={i} style={styles.achievementCircle}>
-            <Ionicons name="trophy" size={20} color={colors.gold} />
-            <Text style={styles.achievementLabel}>{ach}</Text>
-          </View>
-        ))}
-      </View>
-
-      {/* TABS */}
-      <View style={styles.tabs}>
-        <TouchableOpacity style={styles.activeTab}>
-          <Text style={styles.activeTabText}>Posts</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.inactiveTab}>
-          <Text style={styles.inactiveTabText}>Advertise Game</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* POSTS */}
-      {posts.map((post) => (
-        <View key={post.id} style={styles.postCard}>
-          
-          {/* TOP ROW */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            
-            <View>
-              <Text style={styles.postGame}>{post.game}</Text>
-
-              <View
-                style={[
-                  styles.badge,
-                  {
-                    backgroundColor:
-                      post.result === 'Victory'
-                        ? colors.successLight
-                        : colors.errorLight,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color:
-                      post.result === 'Victory'
-                        ? colors.success
-                        : colors.error,
-                    fontSize: 12,
-                  }}
-                >
-                  {post.result}
-                </Text>
-              </View>
-
-              <Text style={styles.postOpponent}>
-                vs {post.opponent}
-              </Text>
-            </View>
-
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text
-                style={[
-                  styles.postCoins,
-                  {
-                    color:
-                      post.coins > 0 ? colors.success : colors.error,
-                  },
-                ]}
-              >
-                {post.coins > 0 ? `+${post.coins}` : post.coins}
-              </Text>
-
-              <Text style={styles.postTime}>{post.time}</Text>
-            </View>
-          </View>
-
-          {/* ACTIONS */}
-          <View style={styles.actionsRow}>
-            
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => toggleLike(post.id)}
-            >
-              <Ionicons
-                name={post.liked ? 'heart' : 'heart-outline'}
-                size={18}
-                color={post.liked ? colors.error : colors.textSecondary}
-              />
-              <Text style={styles.actionText}>{post.likes}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.actionBtn}>
-              <Ionicons name="chatbubble-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.actionText}>{post.comments}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.actionBtn}>
-              <Ionicons name="share-social-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.actionText}>Share</Text>
-            </TouchableOpacity>
-
-          </View>
-        </View>
-      ))}
-
-      {/* MODAL */}
-      <Modal visible={isEditing} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Edit Profile</Text>
-
-            <TextInput
-              value={bio}
-              onChangeText={setBio}
-              placeholder="Edit bio..."
-              placeholderTextColor={colors.textTertiary}
-              style={styles.modalInput}
-              multiline
-            />
-
-            <TouchableOpacity
-              style={styles.modalButton}
-              onPress={() => setIsEditing(false)}
-            >
-              <Text style={styles.modalButtonText}>
-                Save Changes
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    </ScrollView>
+      ) : (
+        <Button title="Add a photo" icon="image-outline" variant="soft" size="sm" full={false} onPress={async () => { const u = await choosePhoto(); if (u) setImage(u); }} />
+      )}
+    </Sheet>
   );
 }

@@ -1,13 +1,16 @@
 // src/models/index.js
 module.exports = {
-    User:         require("./User"),
-    Follow:       require("./Follow"),
-    Post:         require("./Post"),
-    Transaction:  require("./Transaction"),
-    Server:       require("./Server"),
-    Game:         require("./Game"),
-    Message:      require("./Message"),
-    Report:       require("./Report"),
-    Notification: require("./Notification"),
-    Badge:        require("./Badge"),
-  };
+  User:         require("./User"),
+  Follow:       require("./Follow"),
+  Post:         require("./Post"),
+  Transaction:  require("./Transaction"),
+  Server:       require("./Server"),
+  Game:         require("./Game"),
+  Message:      require("./Message"),
+  Report:       require("./Report"),
+  Notification: require("./Notification"),
+  Badge:        require("./Badge"),
+  Ad:           require("./Ad"),
+  Ready:        require("./Ready"),
+  AuditLog:     require("./AuditLog"),
+};

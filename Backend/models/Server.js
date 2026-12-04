@@ -6,10 +6,21 @@ const serverEventSchema = new mongoose.Schema(
     title:       { type: String, required: true, trim: true },
     description: { type: String, default: null },
     scheduledAt: { type: Date, required: true },
+    entryFee:    { type: Number, default: 0, min: 0 },
+    attendees:   [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },
   {
     timestamps: true,
-    toJSON: { virtuals: true, transform(doc, ret) { ret.id = ret._id; delete ret._id; delete ret.__v; } },
+    toJSON: {
+      virtuals: true,
+      transform(doc, ret) {
+        ret.id = ret._id;
+        ret.attendeeCount = ret.attendees ? ret.attendees.length : 0;
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
   }
 );
 
@@ -20,6 +31,7 @@ const serverSchema = new mongoose.Schema(
     name:        { type: String, required: true, trim: true, minlength: 3, maxlength: 60 },
     description: { type: String, default: null, maxlength: 500 },
     isPublic:    { type: Boolean, default: true },
+    joinCode:    { type: String, default: null, index: true, sparse: true }, // private servers
     gameType:    { type: String, required: true, enum: GAME_TYPES },
     createdBy:   { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     maxPlayers:  { type: Number, default: 100, min: 2, max: 1000 },

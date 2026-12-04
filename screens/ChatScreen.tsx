@@ -1,405 +1,95 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  FlatList,
-  TextInput,
-  Modal,
-  Alert,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../context/ThemeContext';
-import { createChatStyles } from '../styles/chatStyles';
-
-// Types
-interface Message {
-  id: string;
-  text?: string;
-  type: 'text' | 'coin_offer' | 'screenshot';
-  sender: 'me' | 'them';
-  timestamp: Date;
-  coinAmount?: number;
-  imageUri?: string;
-}
-
-interface Chat {
-  id: string;
-  name: string;
-  avatar: string;
-  lastMessage: string;
-  time: string;
-  unread: number;
-  isGroup?: boolean;
-  messages: Message[];
-}
+import { useNav } from '../context/NavContext';
+import { useRealtime } from '../context/RealtimeContext';
+import { api } from '../services/api';
+import { Avatar, Coins, EmptyState, Field, IconButton, ListSkeleton, Pill, PressableScale, ScreenHeader, timeAgo } from '../components/ui';
+import ChallengeSheet from '../components/ChallengeSheet';
+import { statusMeta } from '../components/GameRow';
+import { gameLabel } from '../constants/config';
+import type { Conversation } from '../types';
 
 export default function ChatScreen() {
   const { colors } = useTheme();
-  const styles = createChatStyles(colors);
-  
-  const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
-  const [messageText, setMessageText] = useState('');
-  const [showCoinModal, setShowCoinModal] = useState(false);
-  const [coinAmount, setCoinAmount] = useState('');
-  
-  // Mock chats data
-  const [chats, setChats] = useState<Chat[]>([
-    {
-      id: '1',
-      name: 'ShadowGamer',
-      avatar: 'https://randomuser.me/api/portraits/men/1.jpg',
-      lastMessage: 'Ready for 500 coin match?',
-      time: '2m ago',
-      unread: 2,
-      messages: [
-        {
-          id: '1',
-          text: 'Hey! Want to play?',
-          type: 'text',
-          sender: 'them',
-          timestamp: new Date(Date.now() - 3600000),
-        },
-        {
-          id: '2',
-          text: 'Sure! What game?',
-          type: 'text',
-          sender: 'me',
-          timestamp: new Date(Date.now() - 3500000),
-        },
-        {
-          id: '3',
-          text: 'Ready for 500 coin match?',
-          type: 'coin_offer',
-          sender: 'them',
-          timestamp: new Date(Date.now() - 120000),
-          coinAmount: 500,
-        },
-      ],
-    },
-    {
-      id: '2',
-      name: 'ProKicker99',
-      avatar: 'https://randomuser.me/api/portraits/men/2.jpg',
-      lastMessage: 'GG! Rematch?',
-      time: '1h ago',
-      unread: 0,
-      messages: [
-        {
-          id: '1',
-          text: 'Good game!',
-          type: 'text',
-          sender: 'them',
-          timestamp: new Date(Date.now() - 7200000),
-        },
-      ],
-    },
-    {
-      id: '3',
-      name: 'COD Warriors',
-      avatar: 'https://randomuser.me/api/portraits/men/3.jpg',
-      lastMessage: 'Tournament tonight at 8pm',
-      time: '2d ago',
-      unread: 5,
-      isGroup: true,
-      messages: [],
-    },
-  ]);
+  const nav = useNav();
+  const { subscribe } = useRealtime();
+  const [items, setItems] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      quality: 0.8,
-    });
+  const load = useCallback(async (silent = false) => {
+    silent ? setRefreshing(true) : setLoading(true);
+    try {
+      const r = await api.get('/api/chat/conversations');
+      setItems(r.data.conversations); setError(null);
+    } catch (e: any) { setError(e.message); }
+    finally { setLoading(false); setRefreshing(false); }
+  }, []);
 
-    if (!result.canceled && selectedChat) {
-      const newMessage: Message = {
-        id: Date.now().toString(),
-        type: 'screenshot',
-        sender: 'me',
-        timestamp: new Date(),
-        imageUri: result.assets[0].uri,
-      };
-      
-      const updatedChats = chats.map(chat => {
-        if (chat.id === selectedChat.id) {
-          return {
-            ...chat,
-            messages: [...chat.messages, newMessage],
-            lastMessage: '📸 Sent a screenshot',
-            time: 'Just now',
-          };
-        }
-        return chat;
-      });
-      
-      setChats(updatedChats);
-      setSelectedChat({
-        ...selectedChat,
-        messages: [...selectedChat.messages, newMessage],
-      });
-    }
-  };
+  useEffect(() => { load(); }, [load]);
+  // new invites / results change the list
+  useEffect(() => subscribe((n) => { if (n.type === 'MATCH_INVITE' || n.type === 'GAME_RESULT') load(true); }), [subscribe, load]);
 
-  const sendMessage = () => {
-    if (!messageText.trim() || !selectedChat) return;
-    
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      text: messageText,
-      type: 'text',
-      sender: 'me',
-      timestamp: new Date(),
-    };
-    
-    const updatedChats = chats.map(chat => {
-      if (chat.id === selectedChat.id) {
-        return {
-          ...chat,
-          messages: [...chat.messages, newMessage],
-          lastMessage: messageText,
-          time: 'Just now',
-          unread: 0,
-        };
-      }
-      return chat;
-    });
-    
-    setChats(updatedChats);
-    setSelectedChat({
-      ...selectedChat,
-      messages: [...selectedChat.messages, newMessage],
-    });
-    setMessageText('');
-  };
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? items.filter((c) => c.title.toLowerCase().includes(t)) : items;
+  }, [items, q]);
 
-  const sendCoinOffer = () => {
-    const amount = parseInt(coinAmount);
-    if (isNaN(amount) || amount <= 0 || !selectedChat) {
-      Alert.alert('Invalid Amount', 'Please enter a valid coin amount');
-      return;
-    }
-    
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      type: 'coin_offer',
-      sender: 'me',
-      timestamp: new Date(),
-      coinAmount: amount,
-    };
-    
-    const updatedChats = chats.map(chat => {
-      if (chat.id === selectedChat.id) {
-        return {
-          ...chat,
-          messages: [...chat.messages, newMessage],
-          lastMessage: `💰 Offered ${amount} coins`,
-          time: 'Just now',
-        };
-      }
-      return chat;
-    });
-    
-    setChats(updatedChats);
-    setSelectedChat({
-      ...selectedChat,
-      messages: [...selectedChat.messages, newMessage],
-    });
-    setShowCoinModal(false);
-    setCoinAmount('');
-  };
+  const open = (c: Conversation) =>
+    nav.push('ChatRoom', c.kind === 'game' ? { gameId: c.id, title: c.title } : { serverId: c.id, title: c.title });
 
-  const declareWinner = () => {
-    Alert.alert(
-      'Declare Winner',
-      'Are you sure you want to declare yourself as the winner? This will send a request to moderators.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Declare Winner', 
-          onPress: () => {
-            Alert.alert('Request Sent', 'Your request has been sent to moderators for review.');
-          }
-        },
-      ]
-    );
-  };
-
-  const acceptCoinOffer = (amount: number) => {
-    Alert.alert(
-      'Accept Coin Offer',
-      `Accept ${amount} coin stake? This will lock the coins until match is complete.`,
-      [
-        { text: 'Decline', style: 'cancel' },
-        { 
-          text: 'Accept', 
-          onPress: () => {
-            Alert.alert('Offer Accepted!', `Ready to play for ${amount} coins!`);
-          }
-        },
-      ]
-    );
-  };
-
-  const renderMessage = ({ item }: { item: Message }) => {
-    if (item.type === 'coin_offer') {
-      return (
-        <View style={styles.coinOfferCard}>
-          <Text style={styles.coinOfferAmount}>💰 {item.coinAmount} Coins</Text>
-          <Text style={styles.coinOfferLabel}>Coin Stake Offer</Text>
-          {item.sender === 'them' && (
-            <TouchableOpacity 
-              style={styles.acceptOfferButton}
-              onPress={() => acceptCoinOffer(item.coinAmount || 0)}
-            >
-              <Text style={styles.acceptOfferText}>Accept Challenge</Text>
-            </TouchableOpacity>
-          )}
-          <Text style={[styles.messageTime, { marginTop: 4 }]}>
-            {item.timestamp.toLocaleTimeString()}
-          </Text>
-        </View>
-      );
-    }
-    
-    if (item.type === 'screenshot') {
-      return (
-        <View style={styles.screenshotMessage}>
-          <Image source={{ uri: item.imageUri }} style={styles.screenshotImage} />
-          <Text style={styles.screenshotLabel}>📸 Game Result Screenshot</Text>
-          <Text style={styles.messageTime}>{item.timestamp.toLocaleTimeString()}</Text>
-        </View>
-      );
-    }
-    
-    return (
-      <View style={[styles.messageBubble, item.sender === 'me' ? styles.myMessage : styles.theirMessage]}>
-        <Text style={[styles.messageText, item.sender === 'me' && styles.myMessageText]}>
-          {item.text}
-        </Text>
-        <Text style={[styles.messageTime, item.sender === 'me' && styles.myMessageTime]}>
-          {item.timestamp.toLocaleTimeString()}
-        </Text>
-      </View>
-    );
-  };
-
-  const renderChatItem = ({ item }: { item: Chat }) => (
-    <TouchableOpacity style={styles.chatItem} onPress={() => setSelectedChat(item)}>
-      <Image source={{ uri: item.avatar }} style={styles.avatar} />
-      <View style={styles.chatInfo}>
-        <View style={styles.chatHeader}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={styles.chatName}>{item.name}</Text>
-            {item.isGroup && (
-              <View style={styles.groupBadge}>
-                <Text style={styles.groupText}>Group</Text>
-              </View>
-            )}
-          </View>
-          <Text style={styles.chatTime}>{item.time}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={styles.lastMessage} numberOfLines={1}>{item.lastMessage}</Text>
-          {item.unread > 0 && (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadText}>{item.unread}</Text>
-            </View>
-          )}
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-
-  if (selectedChat) {
-    return (
-      <View style={styles.chatWindow}>
-        {/* Chat Header */}
-        <View style={styles.chatWindowHeader}>
-          <TouchableOpacity onPress={() => setSelectedChat(null)} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={colors.gold} />
-          </TouchableOpacity>
-          <Text style={styles.chatWindowTitle}>{selectedChat.name}</Text>
-          <TouchableOpacity onPress={declareWinner} style={styles.winnerButton}>
-            <Text style={styles.winnerText}>🏆 Declare Winner</Text>
-          </TouchableOpacity>
-        </View>
-        
-        {/* Messages */}
-        <FlatList
-          data={selectedChat.messages}
-          renderItem={renderMessage}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.messagesContainer}
-          inverted={false}
-        />
-        
-        {/* Input Area */}
-        <View style={styles.inputContainer}>
-          <TouchableOpacity onPress={pickImage} style={styles.attachButton}>
-            <Ionicons name="camera-outline" size={24} color={colors.gold} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setShowCoinModal(true)} style={styles.coinButton}>
-            <Text style={styles.coinButtonText}>💰 Offer</Text>
-          </TouchableOpacity>
-          <TextInput
-            style={styles.input}
-            placeholder="Type a message..."
-            placeholderTextColor={colors.textSecondary}
-            value={messageText}
-            onChangeText={setMessageText}
-          />
-          <TouchableOpacity onPress={sendMessage} style={styles.sendButton}>
-            <Ionicons name="send" size={24} color={colors.gold} />
-          </TouchableOpacity>
-        </View>
-        
-        {/* Coin Offer Modal */}
-        <Modal visible={showCoinModal} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>💰 Coin Stake Offer</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Enter coin amount"
-                placeholderTextColor={colors.textTertiary}
-                keyboardType="numeric"
-                value={coinAmount}
-                onChangeText={setCoinAmount}
-              />
-              <View style={styles.modalButtons}>
-                <TouchableOpacity onPress={() => setShowCoinModal(false)} style={styles.modalCancel}>
-                  <Text style={styles.modalCancelText}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={sendCoinOffer} style={styles.modalConfirm}>
-                  <Text style={styles.modalConfirmText}>Send Offer</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    );
-  }
-  
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Messages</Text>
-        <TouchableOpacity style={styles.newChatButton}>
-          <Text style={styles.newChatText}>+ New Chat</Text>
-        </TouchableOpacity>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader title="Chat" subtitle="Negotiate stakes and settle matches" right={<IconButton icon="create-outline" onPress={() => setNewOpen(true)} />} />
+      <View style={{ paddingHorizontal: 20 }}>
+        <Field icon="search" placeholder="Search conversations" value={q} onChangeText={setQ} style={{ marginBottom: 6 }} />
       </View>
-      
       <FlatList
-        data={chats}
-        renderItem={renderChatItem}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.chatList}
+        data={loading ? [] : shown}
+        keyExtractor={(c) => `${c.kind}-${c.id}`}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.gold} />}
+        contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+        renderItem={({ item: c }) => {
+          const meta = c.kind === 'game' && c.status ? statusMeta(c.status) : null;
+          return (
+            <PressableScale onPress={() => open(c)} haptic={false} scaleTo={0.985}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
+              {c.kind === 'server' ? (
+                <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.goldLight, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="people" size={24} color={colors.gold} />
+                </View>
+              ) : <Avatar uri={c.avatar} name={c.title} size={52} />}
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 16, flex: 1 }} numberOfLines={1}>{c.title}</Text>
+                  <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{timeAgo(c.lastAt)}</Text>
+                </View>
+                <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 2 }} numberOfLines={1}>{c.lastMessage || (c.kind === 'server' ? 'Server chat' : 'No messages yet')}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                  {c.kind === 'game' ? (
+                    <>
+                      {meta && <Pill label={meta.label} tone={meta.tone} />}
+                      <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{gameLabel(c.gameType)}</Text>
+                      {!!c.stakeAmount && <Coins amount={c.stakeAmount} size={11} color={colors.textTertiary} />}
+                    </>
+                  ) : <Pill label={`${c.memberCount} members`} tone="muted" icon="people" />}
+                </View>
+              </View>
+            </PressableScale>
+          );
+        }}
+        ListEmptyComponent={
+          loading ? <ListSkeleton rows={6} /> :
+          error ? <EmptyState icon="cloud-offline-outline" title="Couldn’t load chats" subtitle={error} action="Retry" onAction={() => load()} /> :
+          <EmptyState icon="chatbubbles-outline" title={q ? 'No matches found' : 'No conversations yet'} subtitle={q ? 'Try a different name.' : 'Challenge a player to open a match chat and agree on the stake.'} action={q ? undefined : 'Start a challenge'} onAction={() => setNewOpen(true)} />
+        }
       />
+      <ChallengeSheet visible={newOpen} onClose={() => { setNewOpen(false); load(true); }} />
     </View>
   );
 }

@@ -1,24 +1,29 @@
 {
   "expo": {
-    "name": "CoinsApp",
-    "slug": "CoinsApp",
+    "name": "WEVO",
+    "slug": "wevo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#05030D"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to unlock WEVO quickly and securely.",
+        "NSPhotoLibraryUsageDescription": "Choose photos for your profile, posts and match result screenshots.",
+        "NSCameraUsageDescription": "Take photos for your profile or as match proof."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#05030D"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
@@ -28,7 +33,21 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to unlock WEVO quickly and securely."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos for your profile, posts and match result screenshots.",
+          "cameraPermission": "Take photos for your profile or as match proof."
+        }
+      ],
+      "expo-font"
     ]
   }
 }

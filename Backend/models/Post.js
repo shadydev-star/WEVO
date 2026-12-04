@@ -14,13 +14,13 @@ const commentSchema = new mongoose.Schema(
 
 const postSchema = new mongoose.Schema(
   {
-    user:     { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    content:  { type: String, default: null, maxlength: 1000 },
-    imageUrl: { type: String, default: null },
-    game:     { type: mongoose.Schema.Types.ObjectId, ref: "Game", default: null },
-    // Likes stored as array of user IDs – bounded to manageable size for a gaming app
-    likes:    [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-    comments: [commentSchema],
+    user:       { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    content:    { type: String, default: null, maxlength: 1000 },
+    imageUrl:   { type: String, default: null },
+    game:       { type: mongoose.Schema.Types.ObjectId, ref: "Game", default: null },
+    shareCount: { type: Number, default: 0 },
+    likes:      [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    comments:   [commentSchema],
   },
   {
     timestamps: true,
@@ -39,5 +39,6 @@ const postSchema = new mongoose.Schema(
 );
 
 postSchema.index({ user: 1, createdAt: -1 });
+postSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model("Post", postSchema);

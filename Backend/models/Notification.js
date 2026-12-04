@@ -2,14 +2,8 @@
 const mongoose = require("mongoose");
 
 const NOTIFICATION_TYPES = [
-  "MATCH_INVITE",
-  "PLAYER_READY",
-  "COIN_RECEIVED",
-  "COMMENT",
-  "LIKE",
-  "SERVER_EVENT",
-  "GAME_RESULT",
-  "MODERATION",
+  "MATCH_INVITE", "PLAYER_READY", "COIN_RECEIVED", "COMMENT", "LIKE", "FOLLOW",
+  "SERVER_EVENT", "GAME_RESULT", "MODERATION", "BADGE",
 ];
 
 const notificationSchema = new mongoose.Schema(
@@ -21,10 +15,7 @@ const notificationSchema = new mongoose.Schema(
     data:   { type: mongoose.Schema.Types.Mixed, default: {} },
     isRead: { type: Boolean, default: false },
   },
-  {
-    timestamps: true,
-    toJSON: { virtuals: true, transform(doc, ret) { ret.id = ret._id; delete ret._id; delete ret.__v; } },
-  }
+  { timestamps: true, toJSON: { virtuals: true, transform(doc, ret) { ret.id = ret._id; delete ret._id; delete ret.__v; } } }
 );
 
 notificationSchema.index({ user: 1, isRead: 1, createdAt: -1 });

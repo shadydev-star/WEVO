@@ -1,27 +1,23 @@
+// Static (non-themed) palette — logo violet on near-black. Themed screens use useTheme().colors instead.
 export const Colors = {
-  // Backgrounds
-  background: '#0B0614',
-  surface: '#150C26',
-  surfaceLight: '#21123B',
+  background: '#07040F',
+  surface: '#110A21',
+  surfaceLight: '#1B1034',
 
-  // Primary colors (key names kept so existing code keeps working)
   gold: '#8B5CF6',
   goldLight: '#8B5CF633',
   goldDark: '#6D28D9',
 
-  // Status colors (unchanged)
-  success: '#00C853',
-  successLight: '#00C85320',
-  error: '#FF3B30',
-  errorLight: '#FF3B3020',
+  success: '#2DD4A0',
+  successLight: '#2DD4A01F',
+  error: '#FF5C6C',
+  errorLight: '#FF5C6C1F',
 
-  // Text colors
   textPrimary: '#FFFFFF',
-  textSecondary: '#9A8FB8',
+  textSecondary: '#A99FC6',
   textTertiary: '#6E6488',
   textGold: '#C4B5FD',
 
-  // Border colors
-  border: '#2E1F4D',
+  border: '#2A1C47',
   borderGold: '#8B5CF6',
 } as const;

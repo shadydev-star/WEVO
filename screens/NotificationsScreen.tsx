@@ -1,354 +1,130 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  ScrollView,
-  Modal,
-  Switch,
-  Alert,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
-import { createNotificationsStyles } from '../styles/notificationsStyles';
+import { useNav } from '../context/NavContext';
+import { useRealtime } from '../context/RealtimeContext';
+import { api } from '../services/api';
+import { Button, Chip, EmptyState, IconButton, ListSkeleton, PressableScale, ScreenHeader, timeAgo, notifyHaptic } from '../components/ui';
+import { useToast } from '../components/Toast';
+import type { AppNotification, NotificationType } from '../types';
 
-// Types
-interface Notification {
-  id: string;
-  type: 'match' | 'coin' | 'like' | 'comment' | 'share' | 'event' | 'winner' | 'ready';
-  title: string;
-  message: string;
-  time: string;
-  read: boolean;
-  timestamp: Date;
-  actionRequired?: boolean;
-  matchId?: string;
-  coinAmount?: number;
-  senderName?: string;
-}
+const GROUPS = [
+  { id: '', label: 'All' }, { id: 'match', label: 'Matches' }, { id: 'coin', label: 'Coins' },
+  { id: 'social', label: 'Social' }, { id: 'event', label: 'Events' }, { id: 'result', label: 'Results' },
+];
+
+const ICON: Record<NotificationType, { icon: keyof typeof Ionicons.glyphMap; tone: 'brand' | 'success' | 'error' | 'warning' }> = {
+  MATCH_INVITE: { icon: 'flash', tone: 'brand' }, PLAYER_READY: { icon: 'radio-button-on', tone: 'success' },
+  COIN_RECEIVED: { icon: 'wallet', tone: 'success' }, COMMENT: { icon: 'chatbubble', tone: 'brand' },
+  LIKE: { icon: 'heart', tone: 'error' }, FOLLOW: { icon: 'person-add', tone: 'brand' },
+  SERVER_EVENT: { icon: 'calendar', tone: 'warning' }, GAME_RESULT: { icon: 'trophy', tone: 'warning' },
+  MODERATION: { icon: 'shield-checkmark', tone: 'brand' }, BADGE: { icon: 'ribbon', tone: 'warning' },
+};
 
 export default function NotificationsScreen() {
   const { colors } = useTheme();
-  const styles = createNotificationsStyles(colors);
-  
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [showSettings, setShowSettings] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: '1',
-      type: 'match',
-      title: 'Match Invite',
-      message: 'ShadowGamer challenged you to a 500 coin match!',
-      time: '5 min ago',
-      read: false,
-      timestamp: new Date(Date.now() - 300000),
-      actionRequired: true,
-      matchId: 'match1',
-      coinAmount: 500,
-      senderName: 'ShadowGamer',
-    },
-    {
-      id: '2',
-      type: 'ready',
-      title: 'Player Ready',
-      message: 'ProKicker99 is ready to play FIFA for 1000 coins',
-      time: '1 hour ago',
-      read: false,
-      timestamp: new Date(Date.now() - 3600000),
-      actionRequired: true,
-      coinAmount: 1000,
-      senderName: 'ProKicker99',
-    },
-    {
-      id: '3',
-      type: 'coin',
-      title: 'Coin Received',
-      message: 'You received +750 coins from winning vs BuildMaster',
-      time: '2 hours ago',
-      read: true,
-      timestamp: new Date(Date.now() - 7200000),
-      coinAmount: 750,
-    },
-    {
-      id: '4',
-      type: 'like',
-      title: 'Like',
-      message: 'SniperPro liked your post',
-      time: '1 day ago',
-      read: true,
-      timestamp: new Date(Date.now() - 86400000),
-    },
-    {
-      id: '5',
-      type: 'comment',
-      title: 'Comment',
-      message: 'DarkKnight commented: "Great game! Rematch?"',
-      time: '1 day ago',
-      read: true,
-      timestamp: new Date(Date.now() - 90000000),
-    },
-    {
-      id: '6',
-      type: 'event',
-      title: 'Server Event',
-      message: 'COD Tournament starts in 2 hours! Register now.',
-      time: '2 days ago',
-      read: true,
-      timestamp: new Date(Date.now() - 172800000),
-    },
-    {
-      id: '7',
-      type: 'winner',
-      title: 'Match Result',
-      message: 'Moderator confirmed: You won against ShadowGamer! +500 coins',
-      time: '3 days ago',
-      read: true,
-      timestamp: new Date(Date.now() - 259200000),
-      coinAmount: 500,
-    },
+  const nav = useNav();
+  const toast = useToast();
+  const { unread, setUnread, subscribe, refreshUnread } = useRealtime();
+  const [items, setItems] = useState<AppNotification[]>([]);
+  const [group, setGroup] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+
+  const load = useCallback(async (silent = false) => {
+    silent ? setRefreshing(true) : setLoading(true);
+    try {
+      const r = await api.get('/api/notifications/fetch', { group: group || undefined, limit: 50 });
+      setItems(r.data.notifications); setUnread(r.data.unreadCount); setError(null);
+    } catch (e: any) { setError(e.message); } finally { setLoading(false); setRefreshing(false); }
+  }, [group, setUnread]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => subscribe(() => load(true)), [subscribe, load]);
+
+  const markRead = async (n: AppNotification) => {
+    if (n.isRead) return;
+    setItems((p) => p.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
+    setUnread((u) => Math.max(0, u - 1));
+    api.patch(`/api/notifications/${n.id}/read`).catch(() => refreshUnread());
+  };
+
+  const open = (n: AppNotification) => { markRead(n); nav.openNotification(n); };
+
+  const markAll = async () => {
+    try { await api.patch('/api/notifications/read-all'); setItems((p) => p.map((x) => ({ ...x, isRead: true }))); setUnread(0); } catch (e: any) { toast.show(e.message, 'error'); }
+  };
+
+  const remove = (n: AppNotification) => Alert.alert('Delete notification?', undefined, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: async () => {
+      try { await api.del(`/api/notifications/${n.id}`); setItems((p) => p.filter((x) => x.id !== n.id)); if (!n.isRead) setUnread((u) => Math.max(0, u - 1)); } catch {}
+    } },
   ]);
 
-  // Notification settings
-  const [settings, setSettings] = useState({
-    matchInvites: true,
-    coinAlerts: true,
-    likesAndComments: true,
-    serverEvents: true,
-    winnerAnnouncements: true,
-  });
-
-  const filters = [
-    { id: 'all', label: 'All' },
-    { id: 'match', label: 'Matches' },
-    { id: 'coin', label: 'Coins' },
-    { id: 'social', label: 'Social' },
-    { id: 'event', label: 'Events' },
-  ];
-
-  const getIcon = (type: string) => {
-    switch(type) {
-      case 'match': return 'game-controller-outline';
-      case 'ready': return 'person-add-outline';
-      case 'coin': return 'logo-bitcoin';
-      case 'like': return 'heart-outline';
-      case 'comment': return 'chatbubble-outline';
-      case 'share': return 'share-outline';
-      case 'event': return 'calendar-outline';
-      case 'winner': return 'trophy-outline';
-      default: return 'notifications-outline';
-    }
+  const respondInvite = async (n: AppNotification, accept: boolean) => {
+    setActing(n.id + (accept ? 'a' : 'd'));
+    try {
+      await api.post(`/api/game/${n.data.gameId}/${accept ? 'accept' : 'decline'}`);
+      markRead(n); notifyHaptic('success');
+      if (accept) nav.push('ChatRoom', { gameId: n.data.gameId, title: n.data.from || 'Match' });
+      else { toast.show('Challenge declined', 'info'); load(true); }
+    } catch (e: any) { notifyHaptic('error'); toast.show(e.message, 'error'); } finally { setActing(null); }
   };
-
-  const filterNotifications = () => {
-    if (activeFilter === 'all') return notifications;
-    if (activeFilter === 'match') return notifications.filter(n => n.type === 'match' || n.type === 'ready');
-    if (activeFilter === 'coin') return notifications.filter(n => n.type === 'coin' || n.type === 'winner');
-    if (activeFilter === 'social') return notifications.filter(n => ['like', 'comment', 'share'].includes(n.type));
-    if (activeFilter === 'event') return notifications.filter(n => n.type === 'event');
-    return notifications;
-  };
-
-  const markAsRead = (id: string) => {
-    setNotifications(prev =>
-      prev.map(notif =>
-        notif.id === id ? { ...notif, read: true } : notif
-      )
-    );
-  };
-
-  const markAllAsRead = () => {
-    setNotifications(prev =>
-      prev.map(notif => ({ ...notif, read: true }))
-    );
-    Alert.alert('Success', 'All notifications marked as read');
-  };
-
-  const handleAcceptMatch = (notification: Notification) => {
-    Alert.alert(
-      'Accept Challenge',
-      `Accept ${notification.senderName}'s challenge for ${notification.coinAmount} coins?`,
-      [
-        { text: 'Decline', style: 'cancel' },
-        {
-          text: 'Accept',
-          onPress: () => {
-            markAsRead(notification.id);
-            Alert.alert('Challenge Accepted!', 'You have been matched. Head to chat to negotiate!');
-          },
-        },
-      ]
-    );
-  };
-
-  const handleDeclineMatch = (notification: Notification) => {
-    Alert.alert(
-      'Decline Challenge',
-      `Decline ${notification.senderName}'s challenge?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Decline',
-          style: 'destructive',
-          onPress: () => {
-            markAsRead(notification.id);
-            Alert.alert('Challenge Declined');
-          },
-        },
-      ]
-    );
-  };
-
-  const renderNotification = ({ item }: { item: Notification }) => (
-    <TouchableOpacity 
-      style={[styles.notificationCard, !item.read && styles.unread]} 
-      onPress={() => markAsRead(item.id)}
-    >
-      <View style={styles.iconContainer}>
-        <Ionicons name={getIcon(item.type)} size={24} color={colors.gold} />
-      </View>
-      <View style={styles.notificationContent}>
-        <View style={styles.notificationHeader}>
-          <Text style={styles.notificationTitle}>{item.title}</Text>
-          <Text style={styles.notificationTime}>{item.time}</Text>
-        </View>
-        <Text style={styles.notificationMessage}>{item.message}</Text>
-        {item.actionRequired && (
-          <View style={styles.actionButtons}>
-            <TouchableOpacity 
-              style={styles.acceptButton} 
-              onPress={() => handleAcceptMatch(item)}
-            >
-              <Text style={styles.acceptButtonText}>Accept</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.declineButton} 
-              onPress={() => handleDeclineMatch(item)}
-            >
-              <Text style={styles.declineButtonText}>Decline</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
-      {!item.read && !item.actionRequired && <View style={styles.unreadDot} />}
-    </TouchableOpacity>
-  );
-
-  const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>
-          Notifications {unreadCount > 0 && `(${unreadCount})`}
-        </Text>
-        <View style={{ flexDirection: 'row' }}>
-          {unreadCount > 0 && (
-            <TouchableOpacity onPress={markAllAsRead} style={styles.markAllButton}>
-              <Text style={styles.markAllText}>Mark all</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity onPress={() => setShowSettings(true)} style={styles.markAllButton}>
-            <Ionicons name="settings-outline" size={24} color={colors.gold} />
-          </TouchableOpacity>
-        </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader title="Alerts" subtitle={unread ? `${unread} unread` : 'You’re all caught up'}
+        right={<View style={{ flexDirection: 'row', gap: 8 }}>
+          {unread > 0 && <IconButton icon="checkmark-done" onPress={markAll} />}
+          <IconButton icon="options-outline" onPress={() => nav.setTab('Settings')} />
+        </View>} />
+      <View style={{ height: 52 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+          {GROUPS.map((g) => <Chip key={g.id} label={g.label} active={group === g.id} onPress={() => setGroup(g.id)} />)}
+        </ScrollView>
       </View>
-
-      {/* Filter Tabs */}
-      <ScrollView horizontal
-       showsHorizontalScrollIndicator={false}
-        style={styles.filterTabs}
-        contentContainerStyle={{ flexDirection: 'row', alignItems: 'center' }}>
-        {filters.map(filter => (
-          <TouchableOpacity
-            key={filter.id}
-            style={[styles.filterTab, activeFilter === filter.id && styles.filterTabActive]}
-            onPress={() => setActiveFilter(filter.id)}
-          >
-            <Text style={[styles.filterTabText, activeFilter === filter.id && styles.filterTabTextActive]}>
-              {filter.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {/* Notification List */}
       <FlatList
-        data={filterNotifications()}
-        renderItem={renderNotification}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.notificationList}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />} // 👈 spacing between cards
+        data={loading ? [] : items}
+        keyExtractor={(n) => n.id}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.gold} />}
+        contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+        renderItem={({ item: n }) => {
+          const meta = ICON[n.type] || ICON.MODERATION;
+          const tone = meta.tone === 'success' ? colors.success : meta.tone === 'error' ? colors.error : meta.tone === 'warning' ? colors.warning : colors.gold;
+          const canRespond = n.type === 'MATCH_INVITE' && n.data?.gameId && /challenged/i.test(n.title) && !n.isRead;
+          return (
+            <PressableScale onPress={() => open(n)} onLongPress={() => remove(n)} haptic={false} scaleTo={0.985}
+              style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 20, paddingVertical: 14, backgroundColor: n.isRead ? 'transparent' : colors.goldLight }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: tone + '26', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={meta.icon} size={20} color={tone} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={{ color: colors.textPrimary, fontWeight: n.isRead ? '700' : '800', fontSize: 15, flex: 1 }}>{n.title}</Text>
+                  <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{timeAgo(n.createdAt)}</Text>
+                </View>
+                <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 3, lineHeight: 20 }}>{n.body}</Text>
+                {canRespond && (
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                    <Button title="Accept" size="sm" full={false} icon="checkmark" loading={acting === n.id + 'a'} onPress={() => respondInvite(n, true)} />
+                    <Button title="Decline" size="sm" full={false} variant="outline" loading={acting === n.id + 'd'} onPress={() => respondInvite(n, false)} />
+                  </View>
+                )}
+              </View>
+              {!n.isRead && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.gold, marginTop: 6 }} />}
+            </PressableScale>
+          );
+        }}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="notifications-off-outline" size={64} color={colors.textTertiary} />
-            <Text style={styles.emptyText}>No notifications</Text>
-            <Text style={styles.emptySubtext}>You're all caught up!</Text>
-          </View>
+          loading ? <ListSkeleton rows={6} /> :
+          error ? <EmptyState icon="cloud-offline-outline" title="Couldn’t load alerts" subtitle={error} action="Retry" onAction={() => load()} /> :
+          <EmptyState icon="notifications-off-outline" title="Nothing here yet" subtitle="Match invites, coin activity and results will appear here." />
         }
       />
-
-      {/* Settings Modal */}
-      <Modal visible={showSettings} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Notification Settings</Text>
-            
-            <View style={styles.settingItem}>
-              <Text style={styles.settingLabel}>Match Invites & Challenges</Text>
-              <Switch
-                value={settings.matchInvites}
-                onValueChange={val => setSettings({...settings, matchInvites: val})}
-                trackColor={{ false: colors.border, true: colors.gold }}
-              />
-            </View>
-            
-            <View style={styles.settingItem}>
-              <Text style={styles.settingLabel}>Coin Transactions</Text>
-              <Switch
-                value={settings.coinAlerts}
-                onValueChange={val => setSettings({...settings, coinAlerts: val})}
-                trackColor={{ false: colors.border, true: colors.gold }}
-              />
-            </View>
-            
-            <View style={styles.settingItem}>
-              <Text style={styles.settingLabel}>Likes, Comments & Shares</Text>
-              <Switch
-                value={settings.likesAndComments}
-                onValueChange={val => setSettings({...settings, likesAndComments: val})}
-                trackColor={{ false: colors.border, true: colors.gold }}
-              />
-            </View>
-            
-            <View style={styles.settingItem}>
-              <Text style={styles.settingLabel}>Server Events</Text>
-              <Switch
-                value={settings.serverEvents}
-                onValueChange={val => setSettings({...settings, serverEvents: val})}
-                trackColor={{ false: colors.border, true: colors.gold }}
-              />
-            </View>
-            
-            <View style={styles.settingItem}>
-              <Text style={styles.settingLabel}>Winner Announcements</Text>
-              <Switch
-                value={settings.winnerAnnouncements}
-                onValueChange={val => setSettings({...settings, winnerAnnouncements: val})}
-                trackColor={{ false: colors.border, true: colors.gold }}
-              />
-            </View>
-            
-            <TouchableOpacity 
-              onPress={() => setShowSettings(false)} 
-              style={[styles.modalCancel, { marginTop: 20, backgroundColor: colors.gold, borderWidth: 0 }]}
-            >
-              <Text style={[styles.modalCancelText, { color: colors.background, fontWeight: 'bold' }]}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
