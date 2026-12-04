@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { api, tokens } from '../api/client';
 import { loadSavedBaseUrl } from '../config';
 import type { User } from '../api/types';
+import { unregisterPush } from '../push';
 import { useTheme } from '../theme/ThemeContext';
 
 interface Ctx {
@@ -29,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     catch { return null; }
   }, [applyUser]);
 
-  const signOut = useCallback(async () => { await tokens.clear(); setUser(null); }, []);
+  const signOut = useCallback(async () => { await unregisterPush(); await tokens.clear(); setUser(null); }, []);
 
   useEffect(() => {
     tokens.onAuthLost(() => { tokens.clear(); setUser(null); });

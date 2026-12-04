@@ -13,6 +13,7 @@ const app = require("./app");
 const connectDB = require("./config/db");
 const { initSocket } = require("./sockets");
 const logger = require("./utils/logger");
+const scheduler = require("./services/scheduler.service");
 
 const PORT = process.env.PORT || 5000;
 
@@ -25,8 +26,11 @@ const start = async () => {
     logger.info(`🌍 Environment: ${process.env.NODE_ENV || "development"}`);
   });
 
+  scheduler.start();
+
   const shutdown = (sig) => {
     logger.info(`${sig} received — shutting down`);
+    scheduler.stop();
     httpServer.close(() => process.exit(0));
     setTimeout(() => process.exit(1), 8000).unref();
   };

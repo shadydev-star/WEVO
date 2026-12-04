@@ -157,6 +157,20 @@ const expectErr = async (p, status) => { const r = await p; assert.strictEqual(r
     assert.strictEqual(me.data.user.wins, 1); assert(me.data.user.badges.some((x) => x.name === "First Blood")); step("stats + badge awarded");
     const posts = await call("GET", `/api/profile/${ida}/posts`, { token: tb });
     assert(posts.data.posts.length === 1); step("result auto-posted on winner's profile");
+    // ── Push tokens + event reminders ─────────────────────
+    await expectErr(call("POST", "/api/settings/push-token", { token: tb, body: { token: "garbage" } }), 400);
+    const tok = "ExponentPushToken[smoke-test-token]";
+    await call("POST", "/api/settings/push-token", { token: tb, body: { token: tok, platform: "android" } });
+    await call("POST", "/api/settings/push-token", { token: tb, body: { token: tok, platform: "android" } });
+    const { PushToken, EventReminder } = require("../models");
+    assert.strictEqual(await PushToken.countDocuments({ token: tok }), 1); step("push token registered idempotently");
+    const soon = await call("POST", `/api/server/${sid}/event`, { token: ta, body: { title: "Soon Cup", scheduledAt: new Date(Date.now() + 10 * 60000).toISOString(), entryFee: 0 } });
+    await call("POST", `/api/server/${sid}/events/${soon.data.event.id}/register`, { token: tb });
+    const scheduler = require("../services/scheduler.service");
+    const n1 = await scheduler.remindUpcomingEvents(); const n2 = await scheduler.remindUpcomingEvents();
+    assert(n1 >= 1 && n2 === 0, `reminders n1=${n1} n2=${n2}`); step("event reminder sent once");
+    await call("DELETE", "/api/settings/push-token", { token: tb, body: { token: tok } });
+    assert.strictEqual(await PushToken.countDocuments({ token: tok }), 0); step("push token removed");
     const notifs = await call("GET", "/api/notifications/fetch", { token: tb });
     assert(notifs.data.unreadCount > 0); await call("PATCH", "/api/notifications/read-all", { token: tb }); step("notifications fetched + mark all read");
     assert(events.some(([e]) => e === "notification")); step("realtime notification delivered");

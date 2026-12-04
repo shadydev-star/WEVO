@@ -2,6 +2,7 @@
 const { Message, Conversation, Game, Server } = require("../models");
 const AppError = require("../utils/AppError");
 const realtime = require("./realtime");
+const push = require("./push.service");
 
 const preview = (m) =>
   m.messageType === "SCREENSHOT" ? "📸 Screenshot"
@@ -59,6 +60,13 @@ exports.create = async ({ senderId, conversationId, gameId, serverId, content, m
     if (mine) mine.at = new Date(); else convo.reads.push({ user: senderId, at: new Date() });
     await convo.save();
     convo.participants.forEach((p) => realtime.toUser(p, "conversation:update", { conversationId: String(convo._id) }));
+    // Background alert for everyone else (coin offers already raise their own notification)
+    if (message.messageType !== "COIN_OFFER") {
+      const title = message.sender?.username || "New message";
+      const body = convo.name ? `${convo.name}: ${preview(message)}` : preview(message);
+      convo.participants.filter((p) => String(p) !== String(senderId))
+        .forEach((p) => push.sendToUser(p, { title, body, data: { type: "MESSAGE", conversationId: String(convo._id) } }));
+    }
   }
   return message;
 };

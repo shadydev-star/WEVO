@@ -88,7 +88,7 @@ export default function Security() {
         <Button title="Disable" variant="danger" loading={busy} disabled={code.length !== 6} onPress={() => run(async () => { await api.post('/settings/2fa/disable', { code }); patchUser({ twoFAEnabled: false }); }, '2FA disabled')} />
       </Sheet>
 
-      <Sheet visible={mode === 'delete'} onClose={close} title="Delete account" subtitle="This cannot be undone. Remaining coins are forfeited.">
+      <Sheet visible={mode === 'delete'} onClose={close} title="Delete account" subtitle="This cannot be undone. Withdraw or spend your coins first.">
         <Input label="Password" value={pw} onChangeText={setPw} secureTextEntry error={err} />
         <Button title="Delete my account" variant="danger" loading={busy} disabled={!pw} onPress={async () => { setBusy(true); setErr(null); try { await api.post('/settings/delete-account', { password: pw }); close(); await signOut(); router.replace('/'); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } }} />
       </Sheet>

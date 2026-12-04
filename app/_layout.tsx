@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
+import { PushRegistrar } from '../src/components/PushRegistrar';
 import { LiveProvider } from '../src/context/LiveContext';
 import { ToastProvider } from '../src/components/Toast';
 import { AppLock } from '../src/components/AppLock';
@@ -44,6 +45,7 @@ export default function RootLayout() {
           <AuthProvider>
             <ToastProvider>
               <LiveProvider>
+                <PushRegistrar />
                 <Gate />
               </LiveProvider>
             </ToastProvider>

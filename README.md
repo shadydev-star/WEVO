@@ -13,3 +13,9 @@ The API URL is auto-detected from the Expo dev host (port 5000). You can also ch
 
 ## Screens
 Welcome · Login (with 2FA) · Register · Profile (posts, matches, badges) · Chat (1-on-1, groups, coin offers, screenshots, declare winner) · Servers (events, ready-to-contest, open challenges) · Notifications · Settings (profile, notifications, privacy, theme, security, server prefs, help) · Wallet · Advertise · Moderator panel (staff only).
+
+## Push notifications
+Registered automatically after sign-in (permission prompt on first run); tapping a push opens the related chat, server or the Alerts tab.
+- Needs a **physical device** and an EAS project id: run `npx eas init` once (it writes `extra.eas.projectId` into `app.json`).
+- Expo Go on **Android** can't receive remote push (Expo SDK 53+). Use a development build: `npx eas build --profile development --platform android`. iOS Expo Go works.
+- Not available in the browser; in-app alerts still work live there.

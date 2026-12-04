@@ -15,4 +15,6 @@ module.exports = {
   ModerationLog: require("./ModerationLog"),
   Notification:  require("./Notification"),
   Badge:         require("./Badge"),
+  PushToken:     require("./PushToken"),
+  EventReminder: require("./EventReminder"),
 };

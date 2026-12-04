@@ -62,3 +62,7 @@
 [2026-12-04 05:11:35] INFO: [Socket] Socket.io initialised
 [2026-12-04 05:11:35] INFO: 🚀 WEVO server running on port 5000
 [2026-12-04 05:11:35] INFO: 🌍 Environment: development
+[2026-12-04 08:59:40] INFO: MongoDB connected → 127.0.0.1 / coins_app
+[2026-12-04 08:59:40] INFO: [Socket] Socket.io initialised
+[2026-12-04 08:59:40] INFO: 🚀 WEVO server running on port 5000
+[2026-12-04 08:59:40] INFO: 🌍 Environment: development

@@ -17,5 +17,8 @@ router.post("/2fa/disable", ctrl.disable2FA);
 router.post("/blocked/:userId", ctrl.block);
 router.delete("/blocked/:userId", ctrl.unblock);
 
+router.post("/push-token", ctrl.registerPushToken);
+router.delete("/push-token", ctrl.removePushToken);
+
 router.post("/delete-account", ctrl.deleteAccount);
 module.exports = router;

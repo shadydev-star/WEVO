@@ -2,6 +2,7 @@
 const { Notification, User } = require("../models");
 const realtime = require("./realtime");
 const logger = require("../utils/logger");
+const push = require("./push.service");
 
 // Which user preference gates which notification type
 const PREF_KEY = {
@@ -34,6 +35,7 @@ exports.send = async (userId, { type, title, body, data = {} }) => {
     }
     const notification = await Notification.create({ user: userId, type, title, body, data });
     realtime.toUser(userId, "notification", notification.toJSON());
+    push.sendToUser(userId, { title, body, data: { ...data, type, notificationId: String(notification._id) } });
     return notification;
   } catch (err) {
     logger.error(`Notification send failed for user ${userId}: ${err.message}`);

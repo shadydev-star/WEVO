@@ -1,6 +1,6 @@
 // src/controllers/settings.controller.js — Settings menu: preferences, security (PIN / 2FA), blocking.
 const bcrypt = require("bcryptjs");
-const { User } = require("../models");
+const { User, PushToken } = require("../models");
 const AppError = require("../utils/AppError");
 const totp = require("../utils/totp");
 const { ok } = require("../utils/respond");
@@ -137,6 +137,26 @@ exports.deleteAccount = async (req, res, next) => {
     user.email = `deleted+${user._id}@deleted.local`;
     user.username = `deleted_${String(user._id).slice(-8)}`;
     await user.save();
+    await PushToken.deleteMany({ user: user._id });
     ok(res, { message: "Account deleted" });
+  } catch (e) { next(e); }
+};
+
+// ── Push tokens ──────────────────────────────────────────────────────────────
+exports.registerPushToken = async (req, res, next) => {
+  try {
+    const { token, platform } = req.body || {};
+    if (!/^(Expo|Exponent)PushToken\[.+\]$/.test(token || "")) throw new AppError("Invalid push token", 400);
+    // a device belongs to whoever is signed in on it right now
+    await PushToken.updateOne({ token }, { $set: { user: req.user._id, platform: platform || "unknown" } }, { upsert: true });
+    ok(res, { message: "Push token saved" });
+  } catch (e) { next(e); }
+};
+
+exports.removePushToken = async (req, res, next) => {
+  try {
+    const { token } = req.body || {};
+    if (token) await PushToken.deleteOne({ token, user: req.user._id });
+    ok(res, { message: "Push token removed" });
   } catch (e) { next(e); }
 };
