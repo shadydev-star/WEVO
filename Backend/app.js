@@ -22,7 +22,8 @@ const limiter = (max, windowMs = 15 * 60 * 1000) =>
   rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false,
     message: { status: "error", success: false, error: "Too many requests, please try again later.", message: "Too many requests, please try again later." } });
 
-app.use(express.json({ limit: "2mb" }));
+// keep the raw bytes: Paystack signs the exact request body
+app.use(express.json({ limit: "2mb", verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 // Express 5 leaves req.body undefined for body-less requests (e.g. POST /accept) — normalise it.
 app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
@@ -39,6 +40,7 @@ api("auth", limiter(Number(process.env.AUTH_RATE_LIMIT || 40)), "auth.routes");
 api("profile", apiLimit, "profile.routes");
 api("settings", apiLimit, "settings.routes");
 api("coins", apiLimit, "coin.routes");
+app.use("/api/payments", require("./routes/payment.routes"));
 api("game", apiLimit, "game.routes");
 api("chat", apiLimit, "chat.routes");
 api("conversations", apiLimit, "conversation.routes");

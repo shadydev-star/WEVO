@@ -66,3 +66,28 @@
 [2026-12-04 08:59:40] INFO: [Socket] Socket.io initialised
 [2026-12-04 08:59:40] INFO: 🚀 WEVO server running on port 5000
 [2026-12-04 08:59:40] INFO: 🌍 Environment: development
+[2026-12-04 09:41:49] INFO: MongoDB connected → 127.0.0.1 / coins_app
+[2026-12-04 09:41:49] INFO: [Socket] Socket.io initialised
+[2026-12-04 09:41:49] INFO: ⏰ Scheduler started (event reminders 15 min before start)
+[2026-12-04 09:41:49] INFO: 🚀 WEVO server running on port 5000
+[2026-12-04 09:41:49] INFO: 🌍 Environment: development
+[2026-12-04 10:36:42] INFO: MongoDB connected → 127.0.0.1 / coins_app
+[2026-12-04 10:36:42] INFO: [Socket] Socket.io initialised
+[2026-12-04 10:36:42] INFO: ⏰ Scheduler started (event reminders 15 min before start)
+[2026-12-04 10:36:42] INFO: 🚀 WEVO server running on port 5000
+[2026-12-04 10:36:42] INFO: 🌍 Environment: development
+[2026-12-04 16:08:38] INFO: MongoDB connected → 127.0.0.1 / coins_app
+[2026-12-04 16:08:38] INFO: [Socket] Socket.io initialised
+[2026-12-04 16:08:38] INFO: ⏰ Scheduler started (event reminders 15 min before start)
+[2026-12-04 16:08:38] INFO: 🚀 WEVO server running on port 5000
+[2026-12-04 16:08:38] INFO: 🌍 Environment: development
+[2026-12-04 16:16:08] INFO: MongoDB connected → 127.0.0.1 / coins_app
+[2026-12-04 16:16:08] INFO: [Socket] Socket.io initialised
+[2026-12-04 16:16:08] INFO: ⏰ Scheduler started (event reminders 15 min before start)
+[2026-12-04 16:16:08] INFO: 🚀 WEVO server running on port 5000
+[2026-12-04 16:16:08] INFO: 🌍 Environment: development
+[2026-12-04 17:38:10] INFO: MongoDB connected → 127.0.0.1 / coins_app
+[2026-12-04 17:38:10] INFO: [Socket] Socket.io initialised
+[2026-12-04 17:38:10] INFO: ⏰ Scheduler started (event reminders 15 min before start)
+[2026-12-04 17:38:10] INFO: 🚀 WEVO server running on port 5000
+[2026-12-04 17:38:10] INFO: 🌍 Environment: development

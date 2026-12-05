@@ -29,3 +29,9 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export const riskColor = (n = 0, c: { danger: string; warning: string; success: string }) => (n >= 60 ? c.danger : n >= 30 ? c.warning : c.success);
 export const FLAG_LABEL: Record<string, string> = { DUPLICATE_SCREENSHOT: 'Duplicate screenshot', REPEATED_OPPONENT_24H: 'Repeated opponent', RESULT_TOO_FAST: 'Result too fast', CONFLICTING_CLAIMS: 'Conflicting claims' };
+
+/** 5000, 'NGN' → ₦5,000 (falls back to "5,000 NGN" if Intl lacks the currency). */
+export function money(value: number, currency = 'USD') {
+  try { return new Intl.NumberFormat(currency === 'NGN' ? 'en-NG' : undefined, { style: 'currency', currency, maximumFractionDigits: value % 1 ? 2 : 0 }).format(value); }
+  catch { return `${value.toLocaleString()} ${currency}`; }
+}

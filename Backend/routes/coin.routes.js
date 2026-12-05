@@ -7,6 +7,7 @@ router.get("/packages", ctrl.packages);
 router.get("/balance", ctrl.getBalance);
 router.get("/history", ctrl.getHistory);
 router.post("/deposit", ctrl.deposit);
+router.get("/deposit/:reference", ctrl.checkDeposit);
 router.post("/withdraw", ctrl.withdraw);
 router.post("/transfer", ctrl.transfer);
 

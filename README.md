@@ -19,3 +19,6 @@ Registered automatically after sign-in (permission prompt on first run); tapping
 - Needs a **physical device** and an EAS project id: run `npx eas init` once (it writes `extra.eas.projectId` into `app.json`).
 - Expo Go on **Android** can't receive remote push (Expo SDK 53+). Use a development build: `npx eas build --profile development --platform android`. iOS Expo Go works.
 - Not available in the browser; in-app alerts still work live there.
+
+## Payments
+"Add coins" opens Paystack checkout in an in-app browser, then waits for the backend to confirm (polls every 3 s). In test mode (no Paystack key on the server) coins are added instantly.

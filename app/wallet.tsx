@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, ScrollView, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../src/components/Screen';
 import { Header, SectionTitle } from '../src/components/Header';
@@ -23,7 +24,7 @@ import { useQuery } from '../src/hooks/useQuery';
 import { useTheme } from '../src/theme/ThemeContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../src/api/client';
-import { dateTime } from '../src/utils/format';
+import { dateTime, money } from '../src/utils/format';
 import type { MiniUser, Txn } from '../src/api/types';
 
 interface Pkg { id: string; coins: number; price: number; label: string; bonus?: number; popular?: boolean }
@@ -44,7 +45,7 @@ export default function Wallet() {
   const [to, setTo] = useState<MiniUser | null>(null);
 
   const bal = useQuery(() => api.get<{ coinBalance: number; totalSpent: number; totalEarned: number; lockedInEscrow: number }>('/coins/balance'));
-  const pk = useQuery(() => api.get<{ packages: Pkg[] }>('/coins/packages'), [], { focus: false });
+  const pk = useQuery(() => api.get<{ packages: Pkg[]; currency: string; testMode: boolean }>('/coins/packages'), [], { focus: false });
   const hist = useQuery(() => api.get<{ transactions: Txn[] }>(`/coins/history?limit=40${filter ? `&type=${filter}` : ''}`), [filter]);
   useLiveEvent('wallet:update', () => { bal.reload(); hist.reload(); refreshUser(); });
 
@@ -66,7 +67,35 @@ export default function Wallet() {
     try { await pinFor()(pin); } catch (e: any) { setPinErr(e.message); } finally { setBusy(false); }
   };
 
-  const buy = (p: Pkg) => withPin(async (pin) => { const r: any = await api.post('/coins/deposit', { packageId: p.id }); await done(`+${(p.coins + (p.bonus || 0)).toLocaleString()} coins added`, r.newBalance); })();
+  // ── Paystack checkout: open the hosted page, then poll until the backend confirms ──
+  const [paying, setPaying] = useState<null | { reference: string; coins: number; startedAt: number }>(null);
+  const checking = useRef(false);
+  const check = useCallback(async (manual = false) => {
+    if (!paying || checking.current) return; checking.current = true;
+    try {
+      const r = await api.get<{ status: string; coins: number; newBalance: number }>(`/coins/deposit/${paying.reference}`);
+      if (r.status === 'COMPLETED') { setPaying(null); await done(`+${r.coins.toLocaleString()} coins added`, r.newBalance); }
+      else if (r.status === 'FAILED') { setPaying(null); toast.show({ title: 'Payment failed', message: 'You were not charged. Try again or use another method.', type: 'error' }); hist.reload(); }
+      else if (manual) toast.show({ title: 'Not confirmed yet', message: 'Finish the payment in the browser, then tap again.', type: 'info' });
+    } catch { /* network blip — next tick retries */ } finally { checking.current = false; }
+    if (paying && Date.now() - paying.startedAt > 10 * 60 * 1000) { setPaying(null); toast.show({ title: 'Still pending', message: "If you paid, your coins will arrive shortly — check History.", type: 'info' }); }
+  }, [paying]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!paying) return;
+    const t = setInterval(() => check(), 3000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    return () => { clearInterval(t); sub.remove(); };
+  }, [paying, check]);
+
+  const buy = (p: Pkg) => withPin(async () => {
+    const r: any = await api.post('/coins/deposit', { packageId: p.id });
+    if (r.authorizationUrl) {
+      setSheet(null); setPaying({ reference: r.reference, coins: r.coins, startedAt: Date.now() }); hist.reload();
+      await WebBrowser.openBrowserAsync(r.authorizationUrl, { toolbarColor: '#03010A', controlsColor: '#B487EE' });
+      return;
+    }
+    await done(`+${(p.coins + (p.bonus || 0)).toLocaleString()} coins added`, r.newBalance);   // test mode
+  })();
   const withdraw = withPin(async (pin) => { const r: any = await api.post('/coins/withdraw', { amount: Number(amount), destination: dest || undefined, pin }); await done('Withdrawal requested', r.newBalance); });
   const transfer = withPin(async (pin) => { const r: any = await api.post('/coins/transfer', { toUserId: to!.id, amount: Number(amount), note: note || undefined, pin }); await done(`Sent to ${to!.username}`, r.newBalance); });
   const n = Number(amount);
@@ -87,10 +116,22 @@ export default function Wallet() {
         </LinearGradient>
       </Reveal>
 
+      {paying && (
+        <Card style={{ marginTop: 14 }} glowing>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <ActivityIndicator color={colors.primaryLight} />
+            <View style={{ flex: 1 }}><Text style={{ color: colors.text, fontWeight: '800' }}>Waiting for your payment…</Text><Text style={{ color: colors.textSecondary, fontSize: 12.5, marginTop: 2 }}>{paying.coins.toLocaleString()} coins will be added once confirmed.</Text></View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            <View style={{ flex: 1 }}><Button title="Cancel" size="sm" variant="secondary" onPress={() => setPaying(null)} /></View>
+            <View style={{ flex: 1 }}><Button title="I've paid" size="sm" onPress={() => check(true)} /></View>
+          </View>
+        </Card>
+      )}
       <Reveal index={1}><View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
         <View style={{ flex: 1 }}><Button title="Add" icon="add-circle" onPress={() => setSheet('buy')} /></View>
         <View style={{ flex: 1 }}><Button title="Send" icon="paper-plane" variant="secondary" onPress={() => setSheet('transfer')} /></View>
-        <View style={{ flex: 1 }}><Button title="Cash out" icon="arrow-up-circle" variant="secondary" onPress={() => setSheet('withdraw')} /></View>
+        <View style={{ flex: 1 }}><Button title="Payout" icon="arrow-up-circle" variant="secondary" onPress={() => setSheet('withdraw')} /></View>
       </View></Reveal>
 
       <SectionTitle title="History" />
@@ -128,14 +169,14 @@ export default function Wallet() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: p.popular ? colors.primaryLight : colors.border, backgroundColor: colors.surface }}>
               <Coin size={30} />
               <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{p.coins.toLocaleString()}</Text>{!!p.bonus && <Pill label={`+${p.bonus} bonus`} tone="success" />}{p.popular && <Pill label="Popular" />}</View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}><Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{p.coins.toLocaleString()}</Text>{!!p.bonus && <Pill label={`+${p.bonus} bonus`} tone="success" />}{p.popular && <Pill label="Popular" />}</View>
                 <Text style={{ color: colors.textSecondary, fontSize: 12.5, marginTop: 2 }}>{p.label} pack</Text>
               </View>
-              <Text style={{ color: colors.primaryLight, fontWeight: '900', fontSize: 17 }}>${p.price}</Text>
+              <Text style={{ color: colors.primaryLight, fontWeight: '900', fontSize: 16, flexShrink: 0 }}>{money(p.price, pk.data?.currency)}</Text>
             </View>
           </Press>
         ))}
-        <Text style={{ color: colors.textTertiary, fontSize: 12, textAlign: 'center', marginTop: 4 }}>Payments run in test mode until a payment provider is connected.</Text>
+        <Text style={{ color: colors.textTertiary, fontSize: 12, textAlign: 'center', marginTop: 4 }}>{pk.data?.testMode ? 'Test mode — coins are added instantly and for free.' : 'Secure checkout by Paystack · card, bank transfer or USSD.'}</Text>
       </Sheet>
 
       <Sheet visible={sheet === 'withdraw'} onClose={() => setSheet(null)} title="Withdraw coins" subtitle="Requests are reviewed by an admin">

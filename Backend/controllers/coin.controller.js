@@ -6,6 +6,7 @@ const AppError = require("../utils/AppError");
 const coins = require("../services/coin.service");
 const notifService = require("../services/notification.service");
 const realtime = require("../services/realtime");
+const payments = require("../services/payment.service");
 const { ok, paging, pagination } = require("../utils/respond");
 
 const PACKAGES = [
@@ -30,7 +31,13 @@ const requirePin = async (userId, pin) => {
   if (!(await bcrypt.compare(String(pin), u.pin))) throw new AppError("Incorrect PIN", 403, { requiresPin: true });
 };
 
-exports.packages = (req, res) => ok(res, { packages: PACKAGES });
+const withPrice = (p) => ({ ...p, price: payments.priceFor(p.coins) });
+exports.packages = (req, res) => ok(res, {
+  packages: PACKAGES.map(withPrice),
+  currency: payments.currency(),
+  testMode: !payments.enabled(),
+  minCustomCoins: 100,
+});
 
 exports.getBalance = async (req, res, next) => {
   try {
@@ -45,32 +52,47 @@ exports.getBalance = async (req, res, next) => {
 };
 
 /**
- * POST /api/coins/deposit  { amount | packageId, reference? }
- * NOTE: there is no payment processor wired in yet. In production set
- * ALLOW_TEST_DEPOSITS=false and call this from your payment webhook (Paystack / Flutterwave / Stripe)
- * after verifying the payment; `reference` makes it idempotent.
+ * POST /api/coins/deposit  { packageId | amount }
+ *  • Paystack configured  → creates a PENDING deposit and returns { authorizationUrl, reference }.
+ *                           Coins are credited only after Paystack confirms (webhook / verify).
+ *  • Not configured       → TEST MODE: credits immediately (disable with ALLOW_TEST_DEPOSITS=false).
  */
 exports.deposit = async (req, res, next) => {
   try {
-    if (process.env.ALLOW_TEST_DEPOSITS === "false") throw new AppError("Deposits are handled by the payment provider.", 403);
-    let amount;
+    let pay, total, label;
     if (req.body.packageId) {
       const pkg = PACKAGES.find((p) => p.id === req.body.packageId);
       if (!pkg) throw new AppError("Unknown package.", 400);
-      amount = pkg.coins + (pkg.bonus || 0);
-    } else amount = amountOf(req.body.amount);
-    if (amount > 100000) throw new AppError("Maximum single deposit is 100,000 coins.", 400);
+      pay = pkg.coins; total = pkg.coins + (pkg.bonus || 0); label = pkg.label;
+    } else { pay = total = amountOf(req.body.amount); if (pay < 100) throw new AppError("Minimum deposit is 100 coins.", 400); }
+    if (total > 100000) throw new AppError("Maximum single deposit is 100,000 coins.", 400);
 
+    if (payments.enabled()) {
+      const me = await User.findById(req.user._id).select("email");
+      const base = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+      const out = await payments.startDeposit({ userId: req.user._id, email: me.email, coinsAmount: { pay, total }, label, callbackUrl: `${base}/api/payments/return` });
+      return ok(res, { ...out, coins: total, testMode: false });
+    }
+
+    if (process.env.ALLOW_TEST_DEPOSITS === "false") throw new AppError("Deposits are not available right now.", 403);
     const reference = req.body.reference || new mongoose.Types.ObjectId().toString();
-    const dupe = await Transaction.findOne({ reference });
-    if (dupe) throw new AppError("This payment reference was already processed.", 409);
-
-    const txn = await Transaction.create({ user: req.user._id, type: "DEPOSIT", amount, status: "COMPLETED", reference, description: "Coin deposit" });
-    const updated = await coins.credit(req.user._id, amount);
-
-    notifService.send(req.user._id, { type: "COIN_RECEIVED", title: "Coins deposited ✅", body: `${amount.toLocaleString()} coins were added to your wallet.` });
+    if (await Transaction.findOne({ reference })) throw new AppError("This payment reference was already processed.", 409);
+    const txn = await Transaction.create({ user: req.user._id, type: "DEPOSIT", amount: total, status: "COMPLETED", reference, description: "Coin deposit (test mode)" });
+    const updated = await coins.credit(req.user._id, total);
+    notifService.send(req.user._id, { type: "COIN_RECEIVED", title: "Coins deposited ✅", body: `${total.toLocaleString()} coins were added to your wallet.` });
     realtime.toUser(req.user._id, "wallet:update", { coinBalance: updated.coinBalance });
-    ok(res, { transaction: txn, newBalance: updated.coinBalance });
+    ok(res, { transaction: txn, newBalance: updated.coinBalance, testMode: true });
+  } catch (e) { next(e); }
+};
+
+/** GET /api/coins/deposit/:reference — check (and finish) a pending payment. */
+exports.checkDeposit = async (req, res, next) => {
+  try {
+    const mine = await Transaction.findOne({ reference: req.params.reference, user: req.user._id, type: "DEPOSIT" });
+    if (!mine) throw new AppError("Payment not found.", 404);
+    const r = mine.status === "PENDING" && payments.enabled() ? await payments.finalizeDeposit(mine.reference) : { status: mine.status };
+    const user = await User.findById(req.user._id).select("coinBalance");
+    ok(res, { status: r.status, coins: mine.amount, newBalance: user.coinBalance });
   } catch (e) { next(e); }
 };
 

@@ -2,6 +2,7 @@
 // Every minute: remind registered players that an event starts within REMINDER_MINUTES.
 const { Server, EventRegistration, EventReminder } = require("../models");
 const notify = require("./notification.service");
+const payments = require("./payment.service");
 const logger = require("../utils/logger");
 
 const REMINDER_MINUTES = Number(process.env.EVENT_REMINDER_MINUTES || 15);
@@ -38,7 +39,7 @@ let timer = null;
 exports.remindUpcomingEvents = remindUpcomingEvents;
 exports.start = () => {
   if (timer || process.env.SCHEDULER_ENABLED === "false") return;
-  const tick = () => remindUpcomingEvents().catch((e) => logger.error(`Scheduler error: ${e.message}`));
+  const tick = () => Promise.all([remindUpcomingEvents(), payments.reconcilePending()]).catch((e) => logger.error(`Scheduler error: ${e.message}`));
   timer = setInterval(tick, TICK_MS);
   timer.unref();
   tick();

@@ -171,6 +171,53 @@ const expectErr = async (p, status) => { const r = await p; assert.strictEqual(r
     assert(n1 >= 1 && n2 === 0, `reminders n1=${n1} n2=${n2}`); step("event reminder sent once");
     await call("DELETE", "/api/settings/push-token", { token: tb, body: { token: tok } });
     assert.strictEqual(await PushToken.countDocuments({ token: tok }), 0); step("push token removed");
+    // ── Paystack payments (mock provider) ─────────────────
+    {
+      const http = require("http"); const crypto = require("crypto");
+      let verifyState = { status: "abandoned", amount: 0, currency: "NGN" }; const seen = [];
+      const mock = http.createServer((rq, rs) => {
+        let b = ""; rq.on("data", (d) => (b += d)); rq.on("end", () => {
+          rs.setHeader("content-type", "application/json");
+          if (rq.method === "POST" && rq.url === "/transaction/initialize") { const j = JSON.parse(b); seen.push(j); return rs.end(JSON.stringify({ status: true, data: { authorization_url: `https://checkout.test/${j.reference}`, access_code: "ac_1", reference: j.reference } })); }
+          if (rq.url.startsWith("/transaction/verify/")) return rs.end(JSON.stringify({ status: true, data: { ...verifyState, reference: decodeURIComponent(rq.url.split("/").pop()) } }));
+          rs.statusCode = 404; rs.end("{}");
+        });
+      }).listen(5998);
+      Object.assign(process.env, { PAYSTACK_SECRET_KEY: "sk_test_smoke", PAYSTACK_BASE_URL: "http://127.0.0.1:5998", PAYMENT_CURRENCY: "NGN", COIN_PRICE: "10" });
+      try {
+        const pk = await call("GET", "/api/coins/packages", { token: tb });
+        assert.strictEqual(pk.data.testMode, false); assert.strictEqual(pk.data.packages[0].price, 5000);
+        const balBefore = (await call("GET", "/api/coins/balance", { token: tb })).data.coinBalance;
+        const d = await call("POST", "/api/coins/deposit", { token: tb, body: { packageId: "player" } });
+        assert(d.data.authorizationUrl.includes(d.data.reference));
+        assert.strictEqual(seen[0].amount, 1200 * 10 * 100);   // charged for base coins only, in kobo
+        assert.strictEqual((await call("GET", "/api/coins/balance", { token: tb })).data.coinBalance, balBefore); step("paystack deposit starts pending, no coins yet");
+
+        let chk = await call("GET", `/api/coins/deposit/${d.data.reference}`, { token: tb });
+        assert.strictEqual(chk.data.status, "PENDING"); step("verify: abandoned payment stays pending");
+
+        const hook = (payload, sig) => fetch(`${base}/api/payments/paystack/webhook`, { method: "POST", headers: { "content-type": "application/json", "x-paystack-signature": sig }, body: payload });
+        const body = JSON.stringify({ event: "charge.success", data: { reference: d.data.reference, status: "success", amount: 1200 * 10 * 100, currency: "NGN" } });
+        const sign = (x) => crypto.createHmac("sha512", "sk_test_smoke").update(x).digest("hex");
+        assert.strictEqual((await hook(body, "bad")).status, 401); step("webhook rejects bad signature");
+        assert.strictEqual((await hook(body, sign(body))).status, 200);
+        await new Promise((r) => setTimeout(r, 400)); await hook(body, sign(body)); await new Promise((r) => setTimeout(r, 400));
+        assert.strictEqual((await call("GET", "/api/coins/balance", { token: tb })).data.coinBalance, balBefore + 1400); step("webhook credits coins (incl. bonus) exactly once");
+
+        const d2 = await call("POST", "/api/coins/deposit", { token: tb, body: { packageId: "starter" } });
+        verifyState = { status: "success", amount: 100, currency: "NGN" };               // paid far too little
+        chk = await call("GET", `/api/coins/deposit/${d2.data.reference}`, { token: tb });
+        assert.strictEqual(chk.data.status, "FAILED"); step("underpaid amount is rejected");
+
+        const d3 = await call("POST", "/api/coins/deposit", { token: tb, body: { packageId: "starter" } });
+        verifyState = { status: "success", amount: 500 * 10 * 100, currency: "NGN" };
+        const [c1, c2] = await Promise.all([1, 2].map(() => call("GET", `/api/coins/deposit/${d3.data.reference}`, { token: tb })));
+        assert.strictEqual((await call("GET", "/api/coins/balance", { token: tb })).data.coinBalance, balBefore + 1400 + 500); step("verify path credits once even when raced");
+        await expectErr(call("GET", `/api/coins/deposit/${d3.data.reference}`, { token: ta }), 404); step("can't check someone else's payment");
+      } finally {
+        delete process.env.PAYSTACK_SECRET_KEY; delete process.env.PAYSTACK_BASE_URL; mock.close();
+      }
+    }
     const notifs = await call("GET", "/api/notifications/fetch", { token: tb });
     assert(notifs.data.unreadCount > 0); await call("PATCH", "/api/notifications/read-all", { token: tb }); step("notifications fetched + mark all read");
     assert(events.some(([e]) => e === "notification")); step("realtime notification delivered");
