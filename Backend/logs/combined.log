@@ -119,3 +119,4 @@
 [2026-12-04 03:02:32] INFO: Mongoose → follows.createIndex
 [2026-12-04 03:02:32] INFO: Mongoose → readies.createIndex
 [2026-12-04 03:02:32] INFO: Mongoose → games.createIndex
+[2026-12-04 08:37:24] WARN: MongoDB disconnected
