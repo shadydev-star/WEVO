@@ -1,2 +1,5 @@
 [2026-12-01 10:07:50] ERROR: MongoDB connection failed: connect ECONNREFUSED 127.0.0.1:27017
 [2026-12-04 08:37:24] ERROR: MongoDB connection failed: connect ECONNREFUSED 127.0.0.1:27017
+[2026-12-05 03:10:27] ERROR: MongoDB connection failed: connect ECONNREFUSED 127.0.0.1:27017
+[2026-12-05 09:57:57] ERROR: MongoDB connection failed: connect ECONNREFUSED 127.0.0.1:27017
+[2026-12-05 16:17:49] ERROR: MongoDB connection failed: querySrv ENOTFOUND _mongodb._tcp.cluster0.xxxxx.mongodb.net
