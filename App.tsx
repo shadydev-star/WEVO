@@ -3,6 +3,7 @@ import { Animated, BackHandler, Platform, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Sora_600SemiBold, Sora_700Bold } from '@expo-google-fonts/sora';
+import { PaystackModalHost } from 'react-native-paystack-modal';
 
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -138,6 +139,7 @@ export default function App() {
             <NavProvider>
               <RealtimeProvider>
                 <Root />
+                <PaystackModalHost />
               </RealtimeProvider>
             </NavProvider>
           </AuthProvider>

@@ -3,6 +3,7 @@ import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Paystack } from 'react-native-paystack-modal';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNav } from '../context/NavContext';
@@ -22,6 +23,11 @@ const META: Record<string, { icon: keyof typeof Ionicons.glyphMap; label: string
   REFUND: { icon: 'return-up-back', label: 'Refund' }, AD_PURCHASE: { icon: 'megaphone', label: 'Advert' },
   PREMIUM: { icon: 'star', label: 'Premium' }, FEE: { icon: 'receipt', label: 'Fee' },
 };
+
+// 100 coins = ₦1,350
+const COINS_PER_NAIRA = 100 / 1350;
+const nairaForCoins = (coins: number) =>
+  ((coins / 100) * 1350).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
 type Mode = 'deposit' | 'withdraw' | 'transfer' | 'premium' | null;
 
@@ -82,7 +88,7 @@ export default function WalletScreen() {
           <View><Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>Total won</Text><Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>{(sum?.totalWon ?? 0).toLocaleString()}</Text></View>
         </View>
         <View style={{ flexDirection: 'row', marginTop: 22 }}>
-          {action('add-circle', 'Add coins', 'deposit', !sum?.demoDeposits)}
+          {action('add-circle', 'Add coins', 'deposit')}
           {action('arrow-up-circle', 'Withdraw', 'withdraw')}
           {action('paper-plane', 'Send', 'transfer')}
           {action('star', sum?.isPremium ? 'Premium ✓' : 'Premium', 'premium')}
@@ -163,24 +169,62 @@ function MoneySheet({ mode, onClose, summary, onDone }: { mode: Mode; onClose: (
   const needPin = !!user?.hasPin && m !== 'deposit';
 
   const submit = async () => {
+    if (m === 'deposit') {
+      setBusy(true);
+      try {
+        // 1. Backend initializes a Paystack transaction for N coins
+        const init = await api.post('/api/coins/paystack/init', { coins: n });
+        const access_code = (init as any).data?.access_code ?? (init as any).access_code;
+        if (!access_code) throw new Error('No access code returned');
+
+        // 2. Open Paystack checkout
+        await new Promise<void>((resolve, reject) => {
+          Paystack.resumeTransaction(access_code, {
+            onSuccess: () => { notifyHaptic('success'); resolve(); },
+            onCancel: () => reject(new Error('Payment cancelled')),
+            onError: (e: any) => reject(new Error(e?.message || 'Payment failed')),
+          });
+        });
+
+        // 3. Do NOT credit coins here — the webhook does it.
+        //    Just refresh once; the balance updates when the webhook lands.
+        toast.show('Payment successful — coins will arrive shortly', 'success');
+        onDone();
+        onClose();
+      } catch (e: any) {
+        notifyHaptic('error');
+        toast.show(e.message, 'error');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     setBusy(true);
     try {
-      if (m === 'deposit') await api.post('/api/coins/deposit', { amount: n });
-      else if (m === 'withdraw') await api.post('/api/coins/withdraw', { amount: n, pin: pin || undefined });
+      if (m === 'withdraw') await api.post('/api/coins/withdraw', { amount: n, pin: pin || undefined });
       else if (m === 'transfer') await api.post('/api/coins/transfer', { toUserId: target?.id, toUsername: target ? undefined : q.trim(), amount: n, note: note || undefined, pin: pin || undefined });
       else if (m === 'premium') await api.post('/api/coins/premium', { pin: pin || undefined });
       notifyHaptic('success');
-      toast.show(m === 'deposit' ? 'Coins added' : m === 'withdraw' ? 'Withdrawal requested' : m === 'transfer' ? 'Coins sent' : 'Premium activated', 'success');
+      toast.show(m === 'withdraw' ? 'Withdrawal requested' : m === 'transfer' ? 'Coins sent' : 'Premium activated', 'success');
       onDone(); onClose();
-    } catch (e: any) { notifyHaptic('error'); toast.show(e.message, 'error'); } finally { setBusy(false); }
+    } catch (e: any) { notifyHaptic('error'); toast.show(e.message, 'error'); }
+    finally { setBusy(false); }
   };
 
   const titles = { deposit: 'Add coins', withdraw: 'Withdraw', transfer: 'Send coins', premium: 'Go Premium' } as const;
   const valid = m === 'premium' ? true : m === 'transfer' ? n > 0 && (!!target || q.trim().length >= 3) : n > 0;
 
+  const footerTitle =
+    m === 'premium'
+      ? `Pay ${summary?.premiumPrice?.toLocaleString()} coins`
+      : m === 'deposit' && n > 0
+      ? `Pay ₦${nairaForCoins(n)}`
+      : titles[m || 'deposit'];
+
   return (
     <Sheet visible={visible} onClose={onClose} title={m ? titles[m] : ''}
-      footer={<Button title={m === 'premium' ? `Pay ${summary?.premiumPrice?.toLocaleString()} coins` : titles[m || 'deposit']} onPress={submit} loading={busy} disabled={!valid} />}>
+      footer={<Button title={footerTitle} onPress={submit} loading={busy} disabled={!valid} />}>
       {m === 'premium' ? (
         <View>
           <Text style={{ color: colors.textSecondary, lineHeight: 21, marginBottom: 12 }}>Premium gives you a gold badge on your profile and priority in server listings for 30 days.</Text>
@@ -188,7 +232,6 @@ function MoneySheet({ mode, onClose, summary, onDone }: { mode: Mode; onClose: (
         </View>
       ) : (
         <>
-          {m === 'deposit' && <Text style={{ color: colors.warning, fontSize: 12, marginBottom: 12, lineHeight: 17 }}>Demo mode: coins are added instantly without payment. Connect your payment provider to the /api/coins/webhook endpoint for production.</Text>}
           {m === 'transfer' && (
             target ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surfaceLight, padding: 12, borderRadius: 16, marginBottom: 14 }}>
@@ -211,6 +254,11 @@ function MoneySheet({ mode, onClose, summary, onDone }: { mode: Mode; onClose: (
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
             {[100, 500, 1000, 5000].map((v) => <Chip key={v} label={v.toLocaleString()} onPress={() => setAmount(String(v))} active={n === v} />)}
           </View>
+          {m === 'deposit' && n > 0 && (
+            <Text style={{ color: colors.textTertiary, fontSize: 12, marginTop: -8, marginBottom: 12 }}>
+              ≈ ₦{nairaForCoins(n)} · 100 coins = ₦1,350
+            </Text>
+          )}
           {m === 'transfer' && <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={80} />}
         </>
       )}

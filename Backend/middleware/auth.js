@@ -17,7 +17,7 @@ exports.authenticate = async (req, res, next) => {
     }
 
     const user = await User.findById(payload.userId).select(
-      "_id username role coinBalance isBanned banReason tokenVersion"
+      "_id username email role coinBalance isPremium premiumUntil isBanned banReason tokenVersion"
     );
     if (!user) throw new AppError("User no longer exists", 401);
     if ((payload.tv || 0) !== (user.tokenVersion || 0)) throw new AppError("Session expired, please log in again", 401);

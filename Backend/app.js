@@ -34,7 +34,11 @@ const authLimiter = rateLimit({
   message: { success: false, error: "Too many auth attempts, please try again later." },
 });
 
-app.use(express.json({ limit: "10mb" }));
+// Skip JSON parsing for the Paystack webhook — it verifies a signature over the raw body
+app.use((req, res, next) => {
+  if (req.path === "/api/coins/paystack/webhook") return next();
+  express.json({ limit: "10mb" })(req, res, next);
+});
 app.use(express.urlencoded({ extended: true }));
 if (process.env.NODE_ENV !== "test") {
   app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));

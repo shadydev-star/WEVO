@@ -3,3 +3,28 @@
 [2026-12-05 03:10:27] ERROR: MongoDB connection failed: connect ECONNREFUSED 127.0.0.1:27017
 [2026-12-05 09:57:57] ERROR: MongoDB connection failed: connect ECONNREFUSED 127.0.0.1:27017
 [2026-12-05 16:17:49] ERROR: MongoDB connection failed: querySrv ENOTFOUND _mongodb._tcp.cluster0.xxxxx.mongodb.net
+[2026-12-11 00:43:16] ERROR: MongoDB connection failed: querySrv ETIMEOUT _mongodb._tcp.cluster0.arplt.mongodb.net
+[2026-12-11 01:35:02] ERROR: [POST] /api/coins/paystack/init → AppError: Invalid key
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:35:18] ERROR: [POST] /api/coins/paystack/init → AppError: Invalid key
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:35:46] ERROR: [POST] /api/coins/paystack/init → AppError: Invalid key
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:48:20] ERROR: [POST] /api/coins/paystack/init → AppError: Invalid key
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:49:57] ERROR: [POST] /api/coins/paystack/init → AppError: Email Address is required
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:50:38] ERROR: [POST] /api/coins/paystack/init → AppError: Email Address is required
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:50:49] ERROR: [POST] /api/coins/paystack/init → AppError: Email Address is required
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-11 01:51:21] ERROR: [POST] /api/coins/paystack/init → AppError: Email Address is required
+    at exports.initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\controllers\paystack.controller.js:50:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

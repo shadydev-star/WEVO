@@ -1,6 +1,8 @@
 // src/models/index.js
 module.exports = {
-  User:         require("./User"),
+  User: require("./User"),
+  Transaction: require("./Transaction"),
+  PendingDeposit: require("./PendingDeposit"),
   Follow:       require("./Follow"),
   Post:         require("./Post"),
   Transaction:  require("./Transaction"),
