@@ -4,11 +4,23 @@ import { storage } from './storage';
 export class ApiError extends Error {
   status: number;
   payload: any;
-  constructor(message: string, status: number, payload?: any) {
+  code?: string;
+  isNetworkError: boolean;
+  isTimeout: boolean;
+
+  constructor(
+    message: string,
+    status: number,
+    payload?: any,
+    opts?: { code?: string; isTimeout?: boolean }
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.payload = payload;
+    this.code = opts?.code;
+    this.isTimeout = !!opts?.isTimeout;
+    this.isNetworkError = status === 0;
   }
 }
 
@@ -19,6 +31,8 @@ let onAuthLost: (() => void) | null = null;
 let refreshing: Promise<boolean> | null = null;
 
 const KEY = 'coins_tokens_v1';
+const REQUEST_TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 export const setAuthLostHandler = (fn: () => void) => { onAuthLost = fn; };
 
@@ -77,8 +91,21 @@ export async function getFreshToken(): Promise<string | null> {
 
 interface Opts { auth?: boolean; form?: FormData; query?: Record<string, any> }
 
+/** Wrap fetch with a timeout so a dead server doesn't hang forever. */
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function request<T = any>(method: string, path: string, body?: any, opts: Opts = {}): Promise<T> {
   const auth = opts.auth !== false;
+  const timeoutMs = opts.form ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+
   let url = `${API_URL}${path}`;
   if (opts.query) {
     const qs = Object.entries(opts.query)
@@ -91,11 +118,15 @@ async function request<T = any>(method: string, path: string, body?: any, opts: 
     const headers: Record<string, string> = {};
     if (!opts.form) headers['Content-Type'] = 'application/json';
     if (auth && tokens) headers.Authorization = `Bearer ${tokens.accessToken}`;
-    return fetch(url, {
-      method,
-      headers,
-      body: opts.form ? (opts.form as any) : body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    return fetchWithTimeout(
+      url,
+      {
+        method,
+        headers,
+        body: opts.form ? (opts.form as any) : body !== undefined ? JSON.stringify(body) : undefined,
+      },
+      timeoutMs
+    );
   };
 
   let res: Response;
@@ -106,16 +137,36 @@ async function request<T = any>(method: string, path: string, body?: any, opts: 
       if (await refreshTokens()) res = await send();
       else { await clearTokens(); onAuthLost?.(); }
     }
-  } catch {
-    throw new ApiError('Cannot reach the server. Check your connection and API address.', 0);
+  } catch (err: any) {
+    const aborted = err?.name === 'AbortError';
+    const message = aborted
+      ? 'The server took too long to respond. Check your connection and try again.'
+      : 'Cannot reach the server. Check your connection and API address.';
+    throw new ApiError(message, 0, undefined, {
+      code: aborted ? 'TIMEOUT' : 'NETWORK',
+      isTimeout: aborted,
+    });
   }
 
   let data: any = null;
   try { data = await res.json(); } catch {}
+
   if (!res.ok) {
     if (res.status === 401 && auth) { await clearTokens(); onAuthLost?.(); }
-    throw new ApiError(data?.error || data?.message || `Request failed (${res.status})`, res.status, data);
+
+    // Prefer the server's error/message; fall back to a readable status message.
+    const serverMsg = data?.error || data?.message;
+    const statusMsg =
+      res.status === 413 ? 'The file is too large.' :
+      res.status === 415 ? 'Unsupported file type.' :
+      res.status === 429 ? 'Too many requests — slow down and try again.' :
+      res.status === 502 || res.status === 503 ? 'The server is temporarily unavailable.' :
+      res.status >= 500 ? 'Something went wrong on the server.' :
+      `Request failed (${res.status})`;
+
+    throw new ApiError(serverMsg || statusMsg, res.status, data, { code: `HTTP_${res.status}` });
   }
+
   return data as T;
 }
 

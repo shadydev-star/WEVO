@@ -11,6 +11,13 @@ const online = new Map(); // userId -> connection count
 const isPlayer = (game, uid) =>
   game && (game.player1.toString() === uid || (game.player2 && game.player2.toString() === uid));
 
+const typingRoom = (data) => {
+  const { gameId, serverId } = data || {};
+  if (gameId) return `game:${gameId}`;
+  if (serverId) return `server:${serverId}`;
+  return null;
+};
+
 exports.initSocket = (httpServer) => {
   io = new Server(httpServer, {
     cors: { origin: process.env.ALLOWED_ORIGINS?.split(",") || "*", credentials: true },
@@ -90,9 +97,18 @@ exports.initSocket = (httpServer) => {
       }
     });
 
-    // ── Typing ─────────────────────────────────────────────────────────────────
-    socket.on("typing:start", ({ gameId }) => socket.to(`game:${gameId}`).emit("typing:start", { userId: socket.userId, username: socket.username }));
-    socket.on("typing:stop", ({ gameId }) => socket.to(`game:${gameId}`).emit("typing:stop", { userId: socket.userId }));
+    // ── Typing (game + server rooms) ───────────────────────────────────────────
+    socket.on("typing:start", (data) => {
+      const room = typingRoom(data);
+      if (!room || !socket.rooms.has(room)) return;
+      socket.to(room).emit("typing:start", { userId: socket.userId, username: socket.username });
+    });
+
+    socket.on("typing:stop", (data) => {
+      const room = typingRoom(data);
+      if (!room || !socket.rooms.has(room)) return;
+      socket.to(room).emit("typing:stop", { userId: socket.userId });
+    });
 
     socket.on("disconnect", (reason) => {
       const n = (online.get(socket.userId) || 1) - 1;

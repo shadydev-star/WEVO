@@ -2,11 +2,13 @@
 const { Message, Game, Server } = require("../models");
 const AppError = require("../utils/AppError");
 const notifService = require("../services/notification.service");
+const { previewOf, broadcastConversationUpdate, broadcastConversationRefetch } = require("../services/conversation.service");
 const { fileUrl } = require("../middleware/upload");
 
 const isStaff = (user) => ["MODERATOR", "ADMIN"].includes(user.role);
 const isGamePlayer = (game, userId) =>
-  game.player1.toString() === userId.toString() || (game.player2 && game.player2.toString() === userId.toString());
+  game.player1.toString() === userId.toString() ||
+  (game.player2 && game.player2.toString() === userId.toString());
 
 // GET /api/chat/conversations — my match chats + my server chats, newest first
 exports.getConversations = async (req, res, next) => {
@@ -27,10 +29,6 @@ exports.getConversations = async (req, res, next) => {
     const lastBy = (arr) => Object.fromEntries(arr.map((x) => [x._id.toString(), x.doc]));
     const gl = lastBy(gameLast), sl = lastBy(serverLast);
 
-    const preview = (m) => !m ? null : m.messageType === "SCREENSHOT" ? "📸 Result screenshot"
-      : m.messageType === "COIN_OFFER" ? `💰 Stake offer: ${(() => { try { return JSON.parse(m.content).amount; } catch { return "?"; } })()} coins`
-      : m.content;
-
     const conversations = [
       ...games.map((g) => {
         const other = g.player1._id.toString() === req.user._id.toString() ? g.player2 : g.player1;
@@ -38,14 +36,14 @@ exports.getConversations = async (req, res, next) => {
         return {
           id: g._id, kind: "game", title: other.username, avatar: other.photoUrl, otherUserId: other._id,
           status: g.status, stakeAmount: g.stakeAmount, gameType: g.gameType,
-          lastMessage: preview(last), lastAt: last?.createdAt || g.updatedAt,
+          lastMessage: previewOf(last), lastAt: last?.createdAt || g.updatedAt,
         };
       }),
       ...servers.map((s) => {
         const last = sl[s._id.toString()];
         return {
           id: s._id, kind: "server", title: s.name, avatar: s.logoUrl, gameType: s.gameType,
-          memberCount: s.members.length, lastMessage: preview(last), lastAt: last?.createdAt || s.updatedAt,
+          memberCount: s.members.length, lastMessage: previewOf(last), lastAt: last?.createdAt || s.updatedAt,
         };
       }),
     ].sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
@@ -80,7 +78,6 @@ exports.getServerMessages = async (req, res, next) => {
     const { serverId } = req.params;
     const page = Math.max(1, Number(req.query.page || 1));
     const limit = Math.min(100, Number(req.query.limit || 50));
-    // Newest page first so the app can load "older" on scroll; returned ascending.
     const server = await Server.findById(serverId);
     if (!server) throw new AppError("Server not found.", 404);
     if (!server.members.some((m) => m.toString() === req.user._id.toString()) && !isStaff(req.user)) {
@@ -94,7 +91,7 @@ exports.getServerMessages = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-// POST /api/chat/send  (REST fallback — prefer Socket.io)
+// POST /api/chat/send  (REST; socket message:send is the preferred text path)
 exports.sendMessage = async (req, res, next) => {
   try {
     const { gameId, serverId } = req.body;
@@ -116,10 +113,17 @@ exports.sendMessage = async (req, res, next) => {
 
     const message = await Message.create({
       sender: req.user._id, game: gameId || null, server: serverId || null,
-      content: content || null, screenshotUrl: req.file ? fileUrl(req.file) : req.body.screenshotUrl || null, messageType,
+      content: content || null,
+      screenshotUrl: req.file ? fileUrl(req.file) : req.body.screenshotUrl || null,
+      messageType,
     });
     await message.populate("sender", "username photoUrl");
+
+    // Room broadcast for people currently inside the chat
     notifService.emit(gameId ? `game:${gameId}` : `server:${serverId}`, "message:new", message.toJSON());
+
+    // Preview update for everyone's ChatScreen (even if not in the room)
+    await broadcastConversationUpdate(gameId ? "game" : "server", gameId || serverId, message);
 
     res.status(201).json({ status: "success", data: { message } });
   } catch (err) { next(err); }
@@ -130,9 +134,19 @@ exports.deleteMessage = async (req, res, next) => {
   try {
     const message = await Message.findById(req.params.messageId);
     if (!message) throw new AppError("Message not found.", 404);
-    if (message.sender.toString() !== req.user._id.toString() && !isStaff(req.user)) throw new AppError("You cannot delete this message.", 403);
+    if (message.sender.toString() !== req.user._id.toString() && !isStaff(req.user)) {
+      throw new AppError("You cannot delete this message.", 403);
+    }
+    const room = message.game ? `game:${message.game}` : `server:${message.server}`;
+    const kind = message.game ? "game" : "server";
+    const id = message.game || message.server;
+
     await message.deleteOne();
-    notifService.emit(message.game ? `game:${message.game}` : `server:${message.server}`, "message:deleted", { id: message._id });
+    notifService.emit(room, "message:deleted", { id: message._id });
+
+    // The deleted message may have been the conversation preview — tell clients to refetch.
+    await broadcastConversationRefetch(kind, id);
+
     res.status(200).json({ status: "success", data: { message: "Message deleted." } });
   } catch (err) { next(err); }
 };

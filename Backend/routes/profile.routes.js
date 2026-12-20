@@ -9,6 +9,7 @@ router.use(authenticate);
 // NOTE: static paths must be declared before "/:userId"
 router.get("/me", ctrl.getMe);
 router.patch("/me", uploadAvatar, ctrl.updateProfile);
+router.post("/me", uploadAvatar, ctrl.updateProfile); // RN multipart fallback (PATCH + FormData is unreliable on RN)
 router.get("/search", ctrl.searchUsers);
 router.get("/feed", ctrl.getFeed);
 router.get("/settings", ctrl.getSettings);

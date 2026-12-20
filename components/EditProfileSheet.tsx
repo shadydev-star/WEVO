@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { View, Text } from 'react-native';
 import { Button, Field, PressableScale, Sheet, Avatar } from './ui';
-import { Text } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { api, filePart } from '../services/api';
+import { api, filePart, ApiError } from '../services/api';
 import { choosePhoto } from '../services/media';
 import { useToast } from './Toast';
 
@@ -22,18 +21,31 @@ export default function EditProfileSheet({ visible, onClose, onSaved }: { visibl
   }, [visible, user]);
 
   const save = async () => {
+    const cleanUsername = username.trim();
+    if (cleanUsername.length < 3) return toast.show('Username must be at least 3 characters.', 'error');
+
     setBusy(true);
     try {
       const form = new FormData();
-      form.append('username', username.trim());
+      form.append('username', cleanUsername);
       form.append('bio', bio.trim());
       if (photo) form.append('avatar', filePart(photo, 'avatar.jpg'));
-      const res = await api.upload('PATCH', '/api/profile/me', form);
+
+      // POST (not PATCH) — RN fetch + FormData is unreliable with PATCH.
+      const res = await api.upload('POST', '/api/profile/me', form);
       patchUser(res.data.user);
       toast.show('Profile updated', 'success');
       onSaved?.();
       onClose();
-    } catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
+    } catch (e: any) {
+      const msg =
+        e instanceof ApiError && e.isTimeout ? 'Upload timed out — check your connection.'
+        : e instanceof ApiError && e.isNetworkError ? 'Can’t reach the server. Is the backend running?'
+        : e?.message || 'Could not update profile.';
+      toast.show(msg, 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

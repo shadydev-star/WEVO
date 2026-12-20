@@ -17,6 +17,8 @@ import { Fonts } from '../styles/tokens';
 import type { Game, Message } from '../types';
 
 const OFFER_QUICK = [100, 500, 1000, 2000, 5000];
+const PAGE_SIZE_GAME = 100;
+const PAGE_SIZE_SERVER = 50;
 
 export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: string; serverId?: string; title?: string }) {
   const { colors } = useTheme();
@@ -41,48 +43,89 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
   const [resultOpen, setResultOpen] = useState(false);
   const [claim, setClaim] = useState<'WIN' | 'LOSS'>('WIN');
   const [shot, setShot] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingEmit = useRef(0);
 
   const isGame = !!gameId;
   const roomId = (gameId || serverId)!;
+  const roomKey = gameId ? { gameId } : { serverId };
+  const pageSize = isGame ? PAGE_SIZE_GAME : PAGE_SIZE_SERVER;
 
-  // ── load ───────────────────────────────────────────────────────────────────
+  // ── load (page 1) ──────────────────────────────────────────────────────────
   const load = useCallback(async () => {
     try {
       if (isGame) {
-        const [g, m] = await Promise.all([api.get(`/api/game/${gameId}`), api.get(`/api/chat/game/${gameId}`)]);
-        setGame(g.data.game); setMessages(m.data.messages);
-      } else {
-        const m = await api.get(`/api/chat/server/${serverId}`);
+        const [g, m] = await Promise.all([
+          api.get(`/api/game/${gameId}`),
+          api.get(`/api/chat/game/${gameId}?page=1&limit=${pageSize}`),
+        ]);
+        setGame(g.data.game);
         setMessages(m.data.messages);
+        setHasMore(m.data.messages.length < m.data.pagination.total);
+      } else {
+        const m = await api.get(`/api/chat/server/${serverId}?page=1&limit=${pageSize}`);
+        setMessages(m.data.messages);
+        setHasMore(m.data.messages.length < m.data.pagination.total);
       }
+      setPage(1);
       setError(null);
     } catch (e: any) { setError(e.message); } finally { setLoading(false); }
-  }, [gameId, serverId, isGame]);
+  }, [gameId, serverId, isGame, pageSize]);
 
   useEffect(() => { load(); }, [load]);
+
+  // ── older pages (scroll-up in inverted list) ───────────────────────────────
+  const loadOlder = useCallback(async () => {
+    if (loadingOlder || !hasMore) return;
+    setLoadingOlder(true);
+    const nextPage = page + 1;
+    try {
+      const m = isGame
+        ? await api.get(`/api/chat/game/${gameId}?page=${nextPage}&limit=${pageSize}`)
+        : await api.get(`/api/chat/server/${serverId}?page=${nextPage}&limit=${pageSize}`);
+      const older = m.data.messages as Message[];
+      setMessages((prev) => {
+        const seen = new Set(prev.map((x) => x.id));
+        const fresh = older.filter((x) => !seen.has(x.id));
+        return [...fresh, ...prev];
+      });
+      setPage(nextPage);
+      const p = m.data.pagination;
+      setHasMore(older.length > 0 && p.page * p.limit < p.total);
+    } catch (e: any) {
+      toast.show(e.message, 'error');
+    } finally { setLoadingOlder(false); }
+  }, [loadingOlder, hasMore, page, isGame, gameId, serverId, pageSize, toast]);
 
   // ── realtime ───────────────────────────────────────────────────────────────
   useEffect(() => {
     const leave = joinRoom(isGame ? 'game' : 'server', roomId);
     const s = getSocket();
-    const onMsg = (m: Message) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+    const onMsg = (m: Message) => {
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      // The other user's message landed — clear their typing indicator immediately.
+      if (m.sender.id !== me) setTyping(null);
+    };
     const onDel = ({ id }: { id: string }) => setMessages((prev) => prev.filter((x) => x.id !== id));
     const onGame = (g: Game) => { if (g.id === gameId) setGame(g); };
     const onTypingStart = ({ userId, username }: any) => { if (userId !== me) setTyping(username); };
-    const onTypingStop = () => setTyping(null);
+    const onTypingStop = ({ userId }: any) => { if (!userId || userId !== me) setTyping(null); };
     s?.on('message:new', onMsg);
     s?.on('message:deleted', onDel);
     s?.on('game:update', onGame);
     s?.on('typing:start', onTypingStart);
     s?.on('typing:stop', onTypingStop);
     return () => {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      s?.emit('typing:stop', roomKey);
       leave();
       s?.off('message:new', onMsg); s?.off('message:deleted', onDel); s?.off('game:update', onGame);
       s?.off('typing:start', onTypingStart); s?.off('typing:stop', onTypingStop);
     };
-  }, [roomId, isGame, gameId, me]);
+  }, [roomId, isGame, gameId, me]); // roomKey is derived from gameId/serverId
 
   // ── derived state ──────────────────────────────────────────────────────────
   const isP1 = game?.player1.id === me;
@@ -107,20 +150,23 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
     const content = text.trim();
     if (!content || sending) return;
     setSending(true); setText('');
-    getSocket()?.emit('typing:stop', { gameId });
+    getSocket()?.emit('typing:stop', roomKey);
     try {
-      const r = await api.post('/api/chat/send', { gameId, serverId, content });
+      const payload = gameId ? { gameId, content } : { serverId, content };
+      const r = await api.post('/api/chat/send', payload);
       setMessages((prev) => (prev.some((x) => x.id === r.data.message.id) ? prev : [...prev, r.data.message]));
     } catch (e: any) { setText(content); toast.show(e.message, 'error'); } finally { setSending(false); }
   };
 
   const onType = (t: string) => {
     setText(t);
-    if (!isGame) return;
     const now = Date.now();
-    if (now - lastTypingEmit.current > 2000) { getSocket()?.emit('typing:start', { gameId }); lastTypingEmit.current = now; }
+    if (now - lastTypingEmit.current > 2000) {
+      getSocket()?.emit('typing:start', roomKey);
+      lastTypingEmit.current = now;
+    }
     if (typingTimer.current) clearTimeout(typingTimer.current);
-    typingTimer.current = setTimeout(() => getSocket()?.emit('typing:stop', { gameId }), 2500);
+    typingTimer.current = setTimeout(() => getSocket()?.emit('typing:stop', roomKey), 2500);
   };
 
   const attach = async () => {
@@ -275,6 +321,11 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         {meta && <Pill label={meta.label} tone={meta.tone} />}
       </View>
 
+      {/* action banner (outside the inverted list so it sits under the header) */}
+      {!loading && !error && actionPanel() && (
+        <View style={{ paddingTop: 8 }}>{actionPanel()}</View>
+      )}
+
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.gold} /></View>
       ) : error ? (
@@ -284,10 +335,15 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         </View>
       ) : (
         <FlatList
-          inverted data={data} keyExtractor={(m) => m.id} renderItem={renderMessage}
+          inverted
+          data={data}
+          keyExtractor={(m) => m.id}
+          renderItem={renderMessage}
+          onEndReached={loadOlder}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={loadingOlder ? <ActivityIndicator color={colors.gold} style={{ marginVertical: 12 }} /> : null}
           contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 12 }}
           ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 40, alignItems: 'center' }}><Text style={{ color: colors.textTertiary }}>No messages yet — say hello 👋</Text></View>}
-          ListHeaderComponent={actionPanel() ? <View style={{ marginHorizontal: -14 }}>{actionPanel()}</View> : null}
         />
       )}
 

@@ -4,6 +4,7 @@ const AppError = require("../utils/AppError");
 const coinService = require("../services/coin.service");
 const notifService = require("../services/notification.service");
 const antiCheat = require("../services/antiCheat.service");
+const { broadcastConversationUpdate } = require("../services/conversation.service");
 const { fileUrl } = require("../middleware/upload");
 
 const GAME_TYPES = ["PUBG_MOBILE", "EIGHT_BALL", "FIFA_PS5", "ONLINE_BROWSER", "OTHER"];
@@ -27,11 +28,16 @@ const populateGame = (q) =>
 const send = (res, status, game, extra = {}) =>
   res.status(status).json({ status: "success", data: { game, ...extra } });
 
-/** Post a SYSTEM message into the match chat and push it live. */
+/** Post a SYSTEM/COIN_OFFER message into the match chat and push it live. */
 const systemMessage = async (gameId, senderId, content, messageType = "SYSTEM", metadata = null) => {
   const msg = await Message.create({ sender: senderId, game: gameId, content, messageType, metadata });
   await msg.populate("sender", "username photoUrl");
   notifService.emit(`game:${gameId}`, "message:new", msg.toJSON());
+  const g = await Game.findById(gameId).select("status stakeAmount");
+  await broadcastConversationUpdate("game", gameId, msg, {
+    status: g?.status,
+    stakeAmount: g?.stakeAmount,
+  });
   return msg;
 };
 exports.systemMessage = systemMessage;
@@ -84,6 +90,13 @@ exports.startGame = async (req, res, next) => {
 
     await systemMessage(game._id, req.user._id, `${req.user.username} opened a ${gameType.replace(/_/g, " ")} match for ${stakeAmount} coins.`);
 
+    // Ensure the new conversation appears in ChatScreen even if the system-message broadcast was the first event.
+    await broadcastConversationUpdate("game", game._id, null, {
+      status: "PENDING",
+      stakeAmount,
+      lastAt: new Date().toISOString(),
+    });
+
     if (opponentId) {
       await notifService.send(opponentId, {
         type: "MATCH_INVITE", title: "You've been challenged! 🎮",
@@ -115,6 +128,11 @@ exports.acceptGame = async (req, res, next) => {
     await game.save();
 
     await systemMessage(game._id, req.user._id, `${req.user.username} accepted. ${game.stakeAmount * 2} coins are locked until a moderator confirms the winner. Good luck!`);
+    await broadcastConversationUpdate("game", game._id, null, {
+      status: game.status,
+      stakeAmount: game.stakeAmount,
+      lastAt: new Date().toISOString(),
+    });
     await notifService.send(game.player1, {
       type: "MATCH_INVITE", title: "Challenge accepted! 🏁",
       body: `${req.user.username} accepted your challenge. Game on!`, data: { gameId: game._id },
@@ -134,6 +152,11 @@ exports.declineGame = async (req, res, next) => {
     game.status = "CANCELLED";
     await game.save();
     await systemMessage(game._id, req.user._id, `${req.user.username} declined the challenge.`);
+    await broadcastConversationUpdate("game", game._id, null, {
+      status: game.status,
+      stakeAmount: game.stakeAmount,
+      lastAt: new Date().toISOString(),
+    });
     await notifService.send(game.player1, {
       type: "MATCH_INVITE", title: "Challenge declined",
       body: `${req.user.username} declined your challenge.`, data: { gameId: game._id },
@@ -158,6 +181,7 @@ exports.offerStake = async (req, res, next) => {
 
     game.pendingOffer = { amount, by: req.user._id };
     await game.save();
+    // systemMessage already broadcasts the COIN_OFFER preview (💰 Stake offer: N coins)
     await systemMessage(game._id, req.user._id, JSON.stringify({ amount }), "COIN_OFFER", { amount, status: "PENDING" });
     await notifService.send(otherPlayer(game, req.user._id), {
       type: "MATCH_INVITE", title: "New stake offer 💰",
@@ -187,6 +211,11 @@ exports.respondOffer = async (req, res, next) => {
     await game.save();
 
     await systemMessage(game._id, req.user._id, accept ? `Stake agreed at ${amount} coins each.` : `Offer of ${amount} coins declined.`);
+    await broadcastConversationUpdate("game", game._id, null, {
+      status: game.status,
+      stakeAmount: game.stakeAmount,
+      lastAt: new Date().toISOString(),
+    });
     send(res, 200, await pushUpdate(game._id));
   } catch (err) { next(err); }
 };
@@ -213,12 +242,15 @@ exports.submitScreenshot = async (req, res, next) => {
     game.flags = await antiCheat.evaluate(game, { screenshotHash: hash, submitterId: req.user._id });
     await game.save();
 
-    await Message.create({
+    const shotMsg = await Message.create({
       sender: req.user._id, game: game._id, messageType: "SCREENSHOT", screenshotUrl,
       content: req.body.claim === "LOSS" ? "Admitted defeat — result screenshot attached." : "Claims the win — result screenshot attached.",
-    }).then(async (m) => {
-      await m.populate("sender", "username photoUrl");
-      notifService.emit(`game:${game._id}`, "message:new", m.toJSON());
+    });
+    await shotMsg.populate("sender", "username photoUrl");
+    notifService.emit(`game:${game._id}`, "message:new", shotMsg.toJSON());
+    await broadcastConversationUpdate("game", game._id, shotMsg, {
+      status: game.status,
+      stakeAmount: game.stakeAmount,
     });
 
     await notifService.send(otherPlayer(game, req.user._id), {
@@ -244,6 +276,11 @@ exports.disputeGame = async (req, res, next) => {
       reason: (req.body.reason || "Disputed match result").slice(0, 1000),
     });
     await systemMessage(game._id, req.user._id, `${req.user.username} disputed the result. Moderators have been notified.`);
+    await broadcastConversationUpdate("game", game._id, null, {
+      status: game.status,
+      stakeAmount: game.stakeAmount,
+      lastAt: new Date().toISOString(),
+    });
     send(res, 200, await pushUpdate(game._id));
   } catch (err) { next(err); }
 };
@@ -268,6 +305,11 @@ exports.cancelGame = async (req, res, next) => {
       });
     }
     await systemMessage(game._id, req.user._id, `${req.user.username} cancelled the match.`);
+    await broadcastConversationUpdate("game", game._id, null, {
+      status: game.status,
+      stakeAmount: game.stakeAmount,
+      lastAt: new Date().toISOString(),
+    });
     send(res, 200, await pushUpdate(game._id));
   } catch (err) { next(err); }
 };
