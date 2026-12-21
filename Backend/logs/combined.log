@@ -6058,3 +6058,9 @@
 [2026-12-21 04:19:58] INFO: Mongoose → users.findOne
 [2026-12-21 04:20:49] INFO: MongoDB reconnected
 [2026-12-21 04:20:50] INFO: MongoDB reconnected
+[2026-12-21 04:21:34] INFO: [Socket] Disconnected: 6b1b3e4ea6da68fc8ea32d1d (ping timeout)
+[2026-12-21 04:21:34] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-21 04:22:49] INFO: [Socket] Disconnected: 6b14307c773be8f363bf16d6 (transport close)
+[2026-12-21 04:22:49] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-21 04:23:02] WARN: MongoDB disconnected
+[2026-12-21 04:23:03] INFO: MongoDB reconnected
