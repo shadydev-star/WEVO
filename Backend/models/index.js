@@ -1,4 +1,5 @@
 // src/models/index.js
+const ReadReceipt = require("./ReadReceipt");
 module.exports = {
   User: require("./User"),
   Transaction: require("./Transaction"),
@@ -15,4 +16,5 @@ module.exports = {
   Ad:           require("./Ad"),
   Ready:        require("./Ready"),
   AuditLog:     require("./AuditLog"),
+  ReadReceipt
 };

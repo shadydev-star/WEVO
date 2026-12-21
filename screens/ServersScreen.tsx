@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNav } from '../context/NavContext';
+import { useRealtime } from '../context/RealtimeContext';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
 import { Avatar, Button, Card, Chip, Coins, EmptyState, Field, FadeIn, IconButton, ListSkeleton, Pill, PressableScale, ScreenHeader, SectionHeader, Sheet, notifyHaptic } from '../components/ui';
@@ -19,6 +20,7 @@ export default function ServersScreen() {
   const { user } = useAuth();
   const nav = useNav();
   const toast = useToast();
+  const { chatUnread } = useRealtime();
 
   const [mine, setMine] = useState<ServerItem[]>([]);
   const [discover, setDiscover] = useState<ServerItem[]>([]);
@@ -173,7 +175,14 @@ export default function ServersScreen() {
             {mine.length > 0 && (
               <>
                 <SectionHeader title="Your servers" />
-                {mine.map((s) => <ServerRow key={s.id} server={s} onOpen={() => nav.push('ServerDetail', { serverId: s.id })} />)}
+                {mine.map((s) => (
+                  <ServerRow
+                    key={s.id}
+                    server={s}
+                    unread={chatUnread[`server-${s.id}`] || 0}
+                    onOpen={() => nav.push('ServerDetail', { serverId: s.id })}
+                  />
+                ))}
               </>
             )}
 

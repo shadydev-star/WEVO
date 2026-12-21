@@ -21,6 +21,7 @@ router.post("/posts/:postId/like", ctrl.likePost);
 router.get("/posts/:postId/comments", ctrl.getComments);
 router.post("/posts/:postId/comment", ctrl.commentPost);
 router.post("/posts/:postId/share", ctrl.sharePost);
+router.get("/posts/:postId", ctrl.getPost);
 
 router.get("/:userId", ctrl.getProfile);
 router.post("/:userId/follow", ctrl.followUser);

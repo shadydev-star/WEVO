@@ -257,6 +257,15 @@ exports.getUserPosts = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /api/profile/posts/:postId
+exports.getPost = async (req, res, next) => {
+  try {
+    const post = await populatePost(Post.findById(req.params.postId));
+    if (!post) throw new AppError("Post not found.", 404);
+    res.status(200).json({ status: "success", data: { post: withLiked(post, req.user._id) } });
+  } catch (err) { next(err); }
+};
+
 exports.deletePost = async (req, res, next) => {
   try {
     const post = await Post.findById(req.params.postId);

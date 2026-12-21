@@ -3,7 +3,8 @@ import type { AppNotification } from '../types';
 
 export type TabName = 'Profile' | 'Chat' | 'Servers' | 'Notifications' | 'Settings';
 export type RouteName =
-  | 'UserProfile' | 'ChatRoom' | 'ServerDetail' | 'Wallet' | 'Security' | 'Moderation' | 'Blocked';
+  | 'UserProfile' | 'ChatRoom' | 'ServerDetail' | 'Wallet' | 'Security' | 'Moderation' | 'Blocked'
+  | 'PostDetail';
 
 export interface Route { key: number; name: RouteName; params?: any }
 
@@ -37,13 +38,36 @@ export const NavProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     switch (n.type) {
       case 'MATCH_INVITE':
       case 'GAME_RESULT':
-        if (d.gameId) return push('ChatRoom', { gameId: d.gameId, title: 'Match' });
+        if (d.gameId) return push('ChatRoom', { gameId: d.gameId, title: d.from || 'Match' });
         return setTab('Chat');
+
+      case 'LIKE':
+      case 'COMMENT':
+        if (d.postId) return push('PostDetail', { postId: d.postId, focusComments: n.type === 'COMMENT' });
+        return setTab('Profile');
+
       case 'COIN_RECEIVED': return push('Wallet');
-      case 'FOLLOW': if (d.userId) return push('UserProfile', { userId: d.userId }); return;
-      case 'SERVER_EVENT': if (d.serverId) return push('ServerDetail', { serverId: d.serverId }); return setTab('Servers');
+
+      case 'FOLLOW':
+        if (d.userId) return push('UserProfile', { userId: d.userId });
+        return;
+
+      case 'SERVER_EVENT':
+        if (d.serverId) return push('ServerDetail', { serverId: d.serverId });
+        return setTab('Servers');
+
+      case 'MODERATION':
+        if (d.gameId) return push('ChatRoom', { gameId: d.gameId, title: 'Dispute' });
+        return setTab('Settings');
+
       case 'BADGE': return setTab('Profile');
-      default: return setTab('Notifications');
+
+      case 'PLAYER_READY':
+        if (d.userId) return push('UserProfile', { userId: d.userId });
+        return setTab('Servers');
+
+      default:
+        return setTab('Notifications');
     }
   }, [push]);
 

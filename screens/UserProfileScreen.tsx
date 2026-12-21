@@ -108,7 +108,15 @@ export default function UserProfileScreen({ userId }: { userId: string }) {
             </View>
           </View>
         ) : undefined}
-        renderItem={({ item }) => <View style={{ paddingHorizontal: 20 }}><PostCard post={item} mine={isMe} /></View>}
+        renderItem={({ item }) => (
+          <View style={{ paddingHorizontal: 20 }}>
+            <PostCard
+              post={item}
+              mine={isMe}
+              onPress={() => nav.push('PostDetail', { postId: item.id })}
+            />
+          </View>
+        )}
         ListEmptyComponent={
           loading ? <View style={{ paddingTop: 80 }}><ListSkeleton rows={3} /></View>
           : error ? <View style={{ paddingTop: 100 }}><EmptyState icon="person-remove-outline" title="Player unavailable" subtitle={error} action="Go back" onAction={() => nav.pop()} /></View>

@@ -26,7 +26,11 @@ const broadcastConversationUpdate = async (kind, id, message, extra = {}) => {
   const payload = {
     kind,
     id: String(id),
-    ...(message ? { lastMessage: previewOf(message), lastAt: message.createdAt } : {}),
+    ...(message ? {
+      lastMessage: previewOf(message),
+      lastAt: message.createdAt,
+      senderId: message.sender?._id || message.sender || null,
+    } : {}),
     ...extra,
   };
   try {

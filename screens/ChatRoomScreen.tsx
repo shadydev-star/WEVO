@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRealtime } from '../context/RealtimeContext';
 import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Text, TextInput, View, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +24,7 @@ const PAGE_SIZE_SERVER = 50;
 export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: string; serverId?: string; title?: string }) {
   const { colors } = useTheme();
   const { user, refreshUser } = useAuth();
+  const { setCurrentRoom, clearCurrentRoom } = useRealtime();
   const nav = useNav();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -53,6 +55,13 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
   const roomId = (gameId || serverId)!;
   const roomKey = gameId ? { gameId } : { serverId };
   const pageSize = isGame ? PAGE_SIZE_GAME : PAGE_SIZE_SERVER;
+
+  // Mark this conversation as read while viewing it
+  useEffect(() => {
+    const kind = isGame ? 'game' : 'server';
+    setCurrentRoom(kind, roomId);
+    return () => clearCurrentRoom();
+  }, [roomId, isGame, setCurrentRoom, clearCurrentRoom]);
 
   // ── load (page 1) ──────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -106,7 +115,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
     const s = getSocket();
     const onMsg = (m: Message) => {
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-      // The other user's message landed — clear their typing indicator immediately.
       if (m.sender.id !== me) setTyping(null);
     };
     const onDel = ({ id }: { id: string }) => setMessages((prev) => prev.filter((x) => x.id !== id));
@@ -125,7 +133,7 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
       s?.off('message:new', onMsg); s?.off('message:deleted', onDel); s?.off('game:update', onGame);
       s?.off('typing:start', onTypingStart); s?.off('typing:stop', onTypingStop);
     };
-  }, [roomId, isGame, gameId, me]); // roomKey is derived from gameId/serverId
+  }, [roomId, isGame, gameId, me]);
 
   // ── derived state ──────────────────────────────────────────────────────────
   const isP1 = game?.player1.id === me;
@@ -177,7 +185,7 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
       const form = new FormData();
       if (gameId) form.append('gameId', gameId); else form.append('serverId', serverId!);
       form.append('messageType', 'SCREENSHOT');
-      form.append('screenshot', filePart(uri, 'photo.jpg'));
+      form.append('screenshot', filePart(uri, 'photo.jpg', 'image/jpeg'), 'photo.jpg');
       const r = await api.upload('POST', '/api/chat/send', form);
       setMessages((prev) => (prev.some((x) => x.id === r.data.message.id) ? prev : [...prev, r.data.message]));
     } catch (e: any) { toast.show(e.message, 'error'); } finally { setSending(false); }
@@ -202,7 +210,9 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
   const submitResult = async () => {
     if (!shot) return toast.show('Attach a screenshot of the final result.', 'error');
     const form = new FormData();
-    form.append('gameId', gameId!); form.append('claim', claim); form.append('screenshot', filePart(shot, 'result.jpg'));
+    form.append('gameId', gameId!);
+    form.append('claim', claim);
+    form.append('screenshot', filePart(shot, 'result.jpg', 'image/jpeg'), 'result.jpg');
     if (await run('submit', () => api.upload('POST', '/api/game/submit_screenshot', form), 'Submitted for moderator review')) { setResultOpen(false); setShot(null); }
   };
 

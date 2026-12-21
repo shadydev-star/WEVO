@@ -9,7 +9,21 @@ import { useToast } from './Toast';
 import { gameLabel } from '../constants/config';
 import type { Comment, Post } from '../types';
 
-export default function PostCard({ post, mine, onDeleted }: { post: Post; mine?: boolean; onDeleted?: (id: string) => void }) {
+export default function PostCard({
+  post,
+  mine,
+  onDeleted,
+  onPress,
+  hideCommentsSheet,
+}: {
+  post: Post;
+  mine?: boolean;
+  onDeleted?: (id: string) => void;
+  /** When provided, tapping the card body opens it (e.g. PostDetail). */
+  onPress?: () => void;
+  /** On the detail screen, comments are rendered inline — don't open the sheet. */
+  hideCommentsSheet?: boolean;
+}) {
   const { colors } = useTheme();
   const nav = useNav();
   const toast = useToast();
@@ -47,16 +61,23 @@ export default function PostCard({ post, mine, onDeleted }: { post: Post; mine?:
     ]);
 
   const act = (icon: keyof typeof Ionicons.glyphMap, label: number, onPress: () => void, on?: boolean) => (
-    <PressableScale onPress={onPress} haptic={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingRight: 18 }}>
+    <PressableScale
+      onPress={(e?: any) => { e?.stopPropagation?.(); onPress(); }}
+      haptic={false}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingRight: 18 }}
+    >
       <Ionicons name={icon} size={20} color={on ? colors.error : colors.textSecondary} />
       <Text style={{ color: on ? colors.error : colors.textSecondary, fontWeight: '700', fontSize: 13 }}>{label}</Text>
     </PressableScale>
   );
 
-  return (
-    <Card style={{ marginBottom: 12 }}>
+  const body = (
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-        <PressableScale onPress={() => !mine && nav.push('UserProfile', { userId: p.user.id })} haptic={false}>
+        <PressableScale
+          onPress={(e?: any) => { e?.stopPropagation?.(); if (!mine) nav.push('UserProfile', { userId: p.user.id }); }}
+          haptic={false}
+        >
           <Avatar uri={p.user.photoUrl} name={p.user.username} size={40} />
         </PressableScale>
         <View style={{ flex: 1 }}>
@@ -66,7 +87,11 @@ export default function PostCard({ post, mine, onDeleted }: { post: Post; mine?:
           </View>
           <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{timeAgo(p.createdAt)}</Text>
         </View>
-        {mine && <PressableScale onPress={remove} haptic={false}><Ionicons name="trash-outline" size={18} color={colors.textTertiary} /></PressableScale>}
+        {mine && (
+          <PressableScale onPress={(e?: any) => { e?.stopPropagation?.(); remove(); }} haptic={false}>
+            <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
+          </PressableScale>
+        )}
       </View>
 
       {!!p.content && <Text style={{ color: colors.textPrimary, fontSize: 15, lineHeight: 22 }}>{p.content}</Text>}
@@ -82,11 +107,26 @@ export default function PostCard({ post, mine, onDeleted }: { post: Post; mine?:
 
       <View style={{ flexDirection: 'row', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
         {act(p.likedByMe ? 'heart' : 'heart-outline', p.likeCount, like, p.likedByMe)}
-        {act('chatbubble-outline', p.commentCount, () => setOpen(true))}
+        {act('chatbubble-outline', p.commentCount, () => {
+          if (hideCommentsSheet && onPress) onPress();
+          else setOpen(true);
+        })}
         {act('share-social-outline', p.shareCount, share)}
       </View>
+    </>
+  );
 
-      <CommentsSheet postId={p.id} visible={open} onClose={() => setOpen(false)} onCount={(n) => setP((c) => ({ ...c, commentCount: n }))} />
+  return (
+    <Card style={{ marginBottom: 12 }}>
+      {onPress ? (
+        <PressableScale onPress={onPress} haptic={false} scaleTo={0.99}>
+          {body}
+        </PressableScale>
+      ) : body}
+
+      {!hideCommentsSheet && (
+        <CommentsSheet postId={p.id} visible={open} onClose={() => setOpen(false)} onCount={(n) => setP((c) => ({ ...c, commentCount: n }))} />
+      )}
     </Card>
   );
 }
@@ -113,7 +153,6 @@ function CommentsSheet({ postId, visible, onClose, onCount }: { postId: string; 
       setItems((c) => [...c, { ...r.data.comment, user: r.data.comment.user }]);
       onCount(r.data.commentCount);
       setText('');
-      // refresh to get populated user names
       api.get(`/api/profile/posts/${postId}/comments`).then((x) => setItems(x.data.comments)).catch(() => {});
     } catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
   };

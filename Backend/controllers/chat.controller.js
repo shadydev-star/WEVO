@@ -1,5 +1,5 @@
 // src/controllers/chat.controller.js
-const { Message, Game, Server } = require("../models");
+const { Message, Game, Server, ReadReceipt } = require("../models");
 const AppError = require("../utils/AppError");
 const notifService = require("../services/notification.service");
 const { previewOf, broadcastConversationUpdate, broadcastConversationRefetch } = require("../services/conversation.service");
@@ -9,6 +9,12 @@ const isStaff = (user) => ["MODERATOR", "ADMIN"].includes(user.role);
 const isGamePlayer = (game, userId) =>
   game.player1.toString() === userId.toString() ||
   (game.player2 && game.player2.toString() === userId.toString());
+
+const readMap = async (userId, kind, refIds) => {
+  if (!refIds.length) return {};
+  const rows = await ReadReceipt.find({ user: userId, kind, ref: { $in: refIds } }).select("ref lastReadAt");
+  return Object.fromEntries(rows.map((r) => [r.ref.toString(), r.lastReadAt]));
+};
 
 // GET /api/chat/conversations — my match chats + my server chats, newest first
 exports.getConversations = async (req, res, next) => {
@@ -22,31 +28,43 @@ exports.getConversations = async (req, res, next) => {
 
     const gameIds = games.map((g) => g._id);
     const serverIds = servers.map((s) => s._id);
-    const [gameLast, serverLast] = await Promise.all([
+    const [gameLast, serverLast, gameRead, serverRead] = await Promise.all([
       Message.aggregate([{ $match: { game: { $in: gameIds } } }, { $sort: { createdAt: -1 } }, { $group: { _id: "$game", doc: { $first: "$$ROOT" } } }]),
       Message.aggregate([{ $match: { server: { $in: serverIds } } }, { $sort: { createdAt: -1 } }, { $group: { _id: "$server", doc: { $first: "$$ROOT" } } }]),
+      readMap(req.user._id, "game", gameIds),
+      readMap(req.user._id, "server", serverIds),
     ]);
     const lastBy = (arr) => Object.fromEntries(arr.map((x) => [x._id.toString(), x.doc]));
     const gl = lastBy(gameLast), sl = lastBy(serverLast);
 
-    const conversations = [
-      ...games.map((g) => {
+    const unreadFor = async (field, refId, lastReadAt) => {
+      const since = lastReadAt || new Date(0);
+      return Message.countDocuments({ [field]: refId, createdAt: { $gt: since }, sender: { $ne: req.user._id } });
+    };
+
+    const conversations = await Promise.all([
+      ...games.map(async (g) => {
         const other = g.player1._id.toString() === req.user._id.toString() ? g.player2 : g.player1;
         const last = gl[g._id.toString()];
+        const unread = await unreadFor("game", g._id, gameRead[g._id.toString()]);
         return {
           id: g._id, kind: "game", title: other.username, avatar: other.photoUrl, otherUserId: other._id,
           status: g.status, stakeAmount: g.stakeAmount, gameType: g.gameType,
           lastMessage: previewOf(last), lastAt: last?.createdAt || g.updatedAt,
+          unread,
         };
       }),
-      ...servers.map((s) => {
+      ...servers.map(async (s) => {
         const last = sl[s._id.toString()];
+        const unread = await unreadFor("server", s._id, serverRead[s._id.toString()]);
         return {
           id: s._id, kind: "server", title: s.name, avatar: s.logoUrl, gameType: s.gameType,
           memberCount: s.members.length, lastMessage: previewOf(last), lastAt: last?.createdAt || s.updatedAt,
+          unread,
         };
       }),
-    ].sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
+    ]);
+    conversations.sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
 
     res.status(200).json({ status: "success", data: { conversations } });
   } catch (err) { next(err); }
@@ -148,5 +166,21 @@ exports.deleteMessage = async (req, res, next) => {
     await broadcastConversationRefetch(kind, id);
 
     res.status(200).json({ status: "success", data: { message: "Message deleted." } });
+  } catch (err) { next(err); }
+};
+
+// POST /api/chat/read  { gameId? , serverId? }
+exports.markRead = async (req, res, next) => {
+  try {
+    const { gameId, serverId } = req.body;
+    if (!gameId && !serverId) throw new AppError("gameId or serverId is required.", 400);
+    const kind = gameId ? "game" : "server";
+    const ref = gameId || serverId;
+    await ReadReceipt.findOneAndUpdate(
+      { user: req.user._id, kind, ref },
+      { lastReadAt: new Date() },
+      { upsert: true }
+    );
+    res.status(200).json({ status: "success", data: { ok: true } });
   } catch (err) { next(err); }
 };

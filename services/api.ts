@@ -1,5 +1,6 @@
 import { API_URL } from '../constants/config';
 import { storage } from './storage';
+import { File as ExpoFile } from 'expo-file-system';
 
 export class ApiError extends Error {
   status: number;
@@ -48,7 +49,7 @@ export const hasTokens = () => !!tokens;
 /** Turn "/uploads/x.jpg" into a full URL the Image component can load. */
 export const resolveUrl = (p?: string | null): string | undefined => {
   if (!p) return undefined;
-  if (/^(https?:|file:|data:|content:)/i.test(p)) return p;
+  if (/^(https?:|file:|data:|content:|blob:)/i.test(p)) return p;
   return `${API_URL}${p.startsWith('/') ? '' : '/'}${p}`;
 };
 
@@ -75,7 +76,10 @@ async function refreshTokens(): Promise<boolean> {
         const data = await res.json();
         await saveTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
         return true;
-      } catch { return false; }
+      } catch (err: any) {
+        console.log('[api] refreshTokens failed:', err?.name, err?.message);
+        return false;
+      }
       finally { setTimeout(() => { refreshing = null; }, 0); }
     })();
   }
@@ -138,6 +142,7 @@ async function request<T = any>(method: string, path: string, body?: any, opts: 
       else { await clearTokens(); onAuthLost?.(); }
     }
   } catch (err: any) {
+    console.log('[api] fetch failed:', method, url, '| name:', err?.name, '| message:', err?.message, '| isForm:', !!opts.form);
     const aborted = err?.name === 'AbortError';
     const message = aborted
       ? 'The server took too long to respond. Check your connection and try again.'
@@ -149,12 +154,17 @@ async function request<T = any>(method: string, path: string, body?: any, opts: 
   }
 
   let data: any = null;
-  try { data = await res.json(); } catch {}
+  try { data = await res.json(); } catch (err: any) {
+    if (res.status !== 304 && res.status !== 204) {
+      console.log('[api] json parse failed:', method, url, '| status:', res.status, '| error:', err?.message);
+    }
+  }
 
-  if (!res.ok) {
+  if (!res.ok && res.status !== 304) {
     if (res.status === 401 && auth) { await clearTokens(); onAuthLost?.(); }
 
-    // Prefer the server's error/message; fall back to a readable status message.
+    console.log('[api] http error:', method, url, '| status:', res.status, '| body:', data);
+
     const serverMsg = data?.error || data?.message;
     const statusMsg =
       res.status === 413 ? 'The file is too large.' :
@@ -178,6 +188,18 @@ export const api = {
   upload: <T = any>(method: 'POST' | 'PATCH', path: string, form: FormData) => request<T>(method, path, undefined, { form }),
 };
 
-/** Build a multipart file part from an image-picker asset. */
-export const filePart = (uri: string, name = 'upload.jpg', type = 'image/jpeg') =>
-  ({ uri, name, type } as any);
+/**
+ * Build a multipart file part for FormData.
+ *
+ * Expo SDK 56+ ships `expo/fetch` as the global fetch, which rejects the classic
+ * React Native `{ uri, name, type }` descriptor with "Unsupported FormDataPart
+ * implementation". `expo-file-system`'s `File` extends Blob and is accepted by
+ * both `expo/fetch` and the browser's native FormData.
+ */
+export const filePart = (uri: string, name = 'upload.jpg', type = 'image/jpeg'): Blob => {
+  const file = new ExpoFile(uri);
+  // Optional: preserve the requested name/type for servers that inspect the filename.
+  // `File` already derives the name from the URI; if you need a specific name,
+  // set it via FormData.append(form, field, part, name) at the call site.
+  return file as unknown as Blob;
+};

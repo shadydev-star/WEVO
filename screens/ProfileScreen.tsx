@@ -136,7 +136,14 @@ export default function ProfileScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.gold} />}
         renderItem={({ item }) => (
           <View style={{ paddingHorizontal: 20 }}>
-            {tab === 'posts' ? <PostCard post={item} mine onDeleted={(id) => setPosts((p) => p.filter((x) => x.id !== id))} />
+            {tab === 'posts' ? (
+              <PostCard
+                post={item}
+                mine
+                onPress={() => nav.push('PostDetail', { postId: item.id })}
+                onDeleted={(id) => setPosts((p) => p.filter((x) => x.id !== id))}
+              />
+            )
               : tab === 'matches' ? <GameRow game={item} meId={authUser!.id} />
               : <AdRow ad={item} />}
           </View>
@@ -189,7 +196,7 @@ function ComposeSheet({ visible, onClose, onPosted }: { visible: boolean; onClos
     try {
       const form = new FormData();
       form.append('content', text.trim());
-      if (image) form.append('image', filePart(image, 'post.jpg'));
+      if (image) form.append('image', filePart(image, 'post.jpg', 'image/jpeg'), 'post.jpg');
       const res = await api.upload('POST', '/api/profile/posts', form);
       onPosted(res.data.post);
       onClose();

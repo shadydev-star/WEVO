@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Platform } from 'react-native';
 import { Button, Field, PressableScale, Sheet, Avatar } from './ui';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -29,7 +29,12 @@ export default function EditProfileSheet({ visible, onClose, onSaved }: { visibl
       const form = new FormData();
       form.append('username', cleanUsername);
       form.append('bio', bio.trim());
-      if (photo) form.append('avatar', filePart(photo, 'avatar.jpg'));
+
+      if (photo) {
+        console.log('[EditProfile] uploading photo:', photo.slice(0, 80), '| platform:', Platform.OS);
+        // File (Blob) part + explicit filename so the server gets "avatar.jpg".
+        form.append('avatar', filePart(photo, 'avatar.jpg', 'image/jpeg'), 'avatar.jpg');
+      }
 
       // POST (not PATCH) — RN fetch + FormData is unreliable with PATCH.
       const res = await api.upload('POST', '/api/profile/me', form);
@@ -38,6 +43,7 @@ export default function EditProfileSheet({ visible, onClose, onSaved }: { visibl
       onSaved?.();
       onClose();
     } catch (e: any) {
+      console.log('[EditProfile] save failed:', e?.name, '| status:', e?.status, '| code:', e?.code, '| message:', e?.message);
       const msg =
         e instanceof ApiError && e.isTimeout ? 'Upload timed out — check your connection.'
         : e instanceof ApiError && e.isNetworkError ? 'Can’t reach the server. Is the backend running?'
@@ -51,7 +57,13 @@ export default function EditProfileSheet({ visible, onClose, onSaved }: { visibl
   return (
     <Sheet visible={visible} onClose={onClose} title="Edit profile" footer={<Button title="Save changes" onPress={save} loading={busy} />}>
       <View style={{ alignItems: 'center', marginBottom: 18 }}>
-        <PressableScale onPress={async () => { const u = await choosePhoto({ square: true }); if (u) setPhoto(u); }}>
+        <PressableScale onPress={async () => {
+          const u = await choosePhoto({ square: true });
+          if (u) {
+            console.log('[EditProfile] picked photo uri:', u.slice(0, 100));
+            setPhoto(u);
+          }
+        }}>
           <Avatar uri={photo || user?.photoUrl} name={user?.username} size={92} ring />
         </PressableScale>
         <Text style={{ color: colors.gold, fontWeight: '700', marginTop: 10 }}>Change photo</Text>

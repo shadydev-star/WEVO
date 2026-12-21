@@ -29,6 +29,7 @@ import WalletScreen from './screens/WalletScreen';
 import SecurityScreen from './screens/SecurityScreen';
 import ModerationScreen from './screens/ModerationScreen';
 import BlockedScreen from './screens/BlockedScreen';
+import PostDetailScreen from './screens/PostDetailScreen';
 
 const native = Platform.OS !== 'web';
 
@@ -48,6 +49,7 @@ function Overlay({ route, depth }: { route: Route; depth: number }) {
     case 'Security': body = <SecurityScreen />; break;
     case 'Moderation': body = <ModerationScreen />; break;
     case 'Blocked': body = <BlockedScreen />; break;
+    case 'PostDetail': body = <PostDetailScreen postId={p.postId} focusComments={p.focusComments} />; break;
   }
   return (
     <Animated.View
@@ -64,7 +66,7 @@ function Overlay({ route, depth }: { route: Route; depth: number }) {
 function Main() {
   const { colors } = useTheme();
   const { tab, setTab, stack, pop } = useNav();
-  const { unread } = useRealtime();
+  const { unread, totalChatUnread } = useRealtime();
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -87,7 +89,13 @@ function Main() {
         <Screen />
         {stack.map((r, i) => <Overlay key={r.key} route={r} depth={10 + i} />)}
       </View>
-      {stack.length === 0 && <TabBar active={tab} onChange={setTab} badges={{ Notifications: unread }} />}
+      {stack.length === 0 && (
+        <TabBar
+          active={tab}
+          onChange={setTab}
+          badges={{ Notifications: unread, Chat: totalChatUnread }}
+        />
+      )}
     </View>
   );
 }
