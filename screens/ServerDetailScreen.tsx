@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, Share, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, Share, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,18 +26,31 @@ export default function ServerDetailScreen({ serverId }: { serverId: string }) {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const [server, setServer] = useState<ServerItem | null>(null);
+  const [rooms, setRooms] = useState<ServerItem[]>([]);
   const [members, setMembers] = useState<UserLite[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
+
+  const isApp = server?.kind === 'APP';
 
   const load = useCallback(async (silent = false) => {
     silent ? setRefreshing(true) : setLoading(true);
     try {
-      const [s, m] = await Promise.all([api.get(`/api/server/${serverId}`), api.get(`/api/server/${serverId}/members`, { limit: 30 })]);
-      setServer(s.data.server); setMembers(m.data.members); setError(null);
+      const s = await api.get(`/api/server/${serverId}`);
+      setServer(s.data.server);
+      if (s.data.server.kind === 'APP') {
+        setRooms(s.data.rooms || []);
+        setMembers([]);
+      } else {
+        setRooms([]);
+        const m = await api.get(`/api/server/${serverId}/members`, { limit: 30 });
+        setMembers(m.data.members);
+      }
+      setError(null);
     } catch (e: any) { setError(e.message); } finally { setLoading(false); setRefreshing(false); }
   }, [serverId]);
   useEffect(() => { load(); }, [load]);
@@ -46,11 +59,11 @@ export default function ServerDetailScreen({ serverId }: { serverId: string }) {
     setBusy(true);
     try { await api.post('/api/server/join', { serverId }); notifyHaptic('success'); load(true); } catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
   };
-  const leave = () => Alert.alert('Leave server?', undefined, [
+  const leave = () => Alert.alert('Leave room?', undefined, [
     { text: 'Stay', style: 'cancel' },
     { text: 'Leave', style: 'destructive', onPress: async () => { try { await api.del(`/api/server/${serverId}/leave`); load(true); } catch (e: any) { toast.show(e.message, 'error'); } } },
   ]);
-  const remove = () => Alert.alert('Delete server?', 'All members will lose access. This cannot be undone.', [
+  const remove = () => Alert.alert('Delete room?', 'All members will lose access. This cannot be undone.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: async () => { try { await api.del(`/api/server/${serverId}`); nav.pop(); } catch (e: any) { toast.show(e.message, 'error'); } } },
   ]);
@@ -66,7 +79,7 @@ export default function ServerDetailScreen({ serverId }: { serverId: string }) {
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.gold} />} contentContainerStyle={{ paddingBottom: 40 }}>
         <LinearGradient colors={[colors.goldDark + 'DD', colors.background]} style={{ paddingTop: insets.top + 64, paddingHorizontal: 20, paddingBottom: 24 }}>
           {loading ? <ListSkeleton rows={2} /> : error || !server ? (
-            <EmptyState icon="server-outline" title="Server unavailable" subtitle={error || undefined} action="Go back" onAction={() => nav.pop()} />
+            <EmptyState icon="server-outline" title="Unavailable" subtitle={error || undefined} action="Go back" onAction={() => nav.pop()} />
           ) : (
             <View style={{ alignItems: 'center' }}>
               <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
@@ -75,23 +88,60 @@ export default function ServerDetailScreen({ serverId }: { serverId: string }) {
               <Text style={[Type.title, { color: colors.textPrimary, marginTop: 14, textAlign: 'center' }]}>{server.name}</Text>
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
                 <Pill label={gameLabel(server.gameType)} tone="brand" />
-                <Pill label={`${server.memberCount} members`} tone="muted" icon="people" />
-                {!server.isPublic && <Pill label="PRIVATE" tone="warning" icon="lock-closed" />}
+                {isApp ? (
+                  <Pill label="GAME SERVER" tone="muted" icon="server" />
+                ) : (
+                  <>
+                    <Pill label={`${server.memberCount} members`} tone="muted" icon="people" />
+                    {!server.isPublic && <Pill label="PRIVATE" tone="warning" icon="lock-closed" />}
+                  </>
+                )}
               </View>
               {!!server.description && <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 12, ...Type.body }}>{server.description}</Text>}
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-                {server.isMember ? (
-                  <>
-                    <Button title="Server chat" icon="chatbubbles" size="sm" full={false} onPress={() => nav.push('ChatRoom', { serverId, title: server.name })} />
-                    {!server.isOwner && <Button title="Leave" variant="outline" size="sm" full={false} onPress={leave} />}
-                  </>
-                ) : <Button title="Join server" icon="add" size="sm" full={false} onPress={join} loading={busy} />}
-              </View>
+              {!isApp && (
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+                  {server.isMember ? (
+                    <>
+                      <Button title="Room chat" icon="chatbubbles" size="sm" full={false} onPress={() => nav.push('ChatRoom', { serverId, title: server.name })} />
+                      {!server.isOwner && <Button title="Leave" variant="outline" size="sm" full={false} onPress={leave} />}
+                    </>
+                  ) : <Button title="Join room" icon="add" size="sm" full={false} onPress={join} loading={busy} />}
+                </View>
+              )}
             </View>
           )}
         </LinearGradient>
 
-        {server && (
+        {server && isApp && (
+          <View style={{ paddingHorizontal: 20 }}>
+            <SectionHeader title="Rooms" action="+ Create room" onAction={() => setRoomOpen(true)} />
+            {rooms.length === 0 ? (
+              <Card style={{ alignItems: 'center', paddingVertical: 22 }}>
+                <Ionicons name="chatbubbles-outline" size={26} color={colors.textTertiary} />
+                <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>No rooms yet. Create one and invite players in.</Text>
+                <Button title="Create room" size="sm" full={false} onPress={() => setRoomOpen(true)} style={{ marginTop: 12 }} />
+              </Card>
+            ) : (
+              rooms.map((r) => (
+                <PressableScale key={r.id} onPress={() => nav.push('ServerDetail', { serverId: r.id })} haptic={false} scaleTo={0.985}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border }}>
+                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.goldLight, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={gameIcon(r.gameType)} size={20} color={colors.gold} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{r.name}</Text>
+                    <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                      {r.memberCount} members{r.isMember ? ' · You’re in' : ''}
+                    </Text>
+                  </View>
+                  {r.isMember ? <Pill label="JOINED" tone="brand" /> : null}
+                </PressableScale>
+              ))
+            )}
+          </View>
+        )}
+
+        {server && !isApp && (
           <View style={{ paddingHorizontal: 20 }}>
             {server.isOwner && !!server.joinCode && (
               <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -99,7 +149,7 @@ export default function ServerDetailScreen({ serverId }: { serverId: string }) {
                   <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>INVITE CODE</Text>
                   <Text selectable style={{ color: colors.textPrimary, fontSize: 24, fontWeight: '800', letterSpacing: 4, marginTop: 2 }}>{server.joinCode}</Text>
                 </View>
-                <Button title="Share" icon="share-outline" size="sm" full={false} variant="soft" onPress={() => Share.share({ message: `Join my server “${server.name}” on WEVO with invite code ${server.joinCode}` })} />
+                <Button title="Share" icon="share-outline" size="sm" full={false} variant="soft" onPress={() => Share.share({ message: `Join my room “${server.name}” on WEVO with invite code ${server.joinCode}` })} />
               </Card>
             )}
 
@@ -127,13 +177,43 @@ export default function ServerDetailScreen({ serverId }: { serverId: string }) {
               </PressableScale>
             ))}
 
-            {server.isOwner && <Button title="Delete server" variant="ghost" icon="trash-outline" onPress={remove} style={{ marginTop: 24 }} />}
+            {server.isOwner && <Button title="Delete room" variant="ghost" icon="trash-outline" onPress={remove} style={{ marginTop: 24 }} />}
           </View>
         )}
       </ScrollView>
       <View style={{ position: 'absolute', top: insets.top + 10, left: 16 }}><IconButton icon="chevron-back" onPress={() => nav.pop()} /></View>
       <EventSheet visible={eventOpen} onClose={() => setEventOpen(false)} serverId={serverId} onCreated={() => load(true)} />
+      {server && isApp && <CreateRoomSheet visible={roomOpen} onClose={() => setRoomOpen(false)} appServerId={serverId} onCreated={(id) => { load(true); nav.push('ServerDetail', { serverId: id }); }} />}
     </View>
+  );
+}
+
+function CreateRoomSheet({ visible, onClose, appServerId, onCreated }: { visible: boolean; onClose: () => void; appServerId: string; onCreated: (id: string) => void }) {
+  const { colors } = useTheme();
+  const toast = useToast();
+  const [name, setName] = useState(''); const [desc, setDesc] = useState('');
+  const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
+  useEffect(() => { if (visible) { setName(''); setDesc(''); setPriv(false); } }, [visible]);
+  const create = async () => {
+    if (name.trim().length < 3) return toast.show('Name must be at least 3 characters.', 'error');
+    setBusy(true);
+    try {
+      const r = await api.post(`/api/server/app/${appServerId}/room`, { name: name.trim(), description: desc.trim(), isPublic: !priv });
+      notifyHaptic('success'); onClose(); onCreated(r.data.room.id);
+    } catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Create a room" footer={<Button title="Create room" icon="add-circle-outline" onPress={create} loading={busy} />}>
+      <Field label="Room name" value={name} onChangeText={setName} placeholder="e.g. Lagos 1v1 Stakes" maxLength={60} />
+      <Field label="Description" value={desc} onChangeText={setDesc} multiline placeholder="Who is this room for?" maxLength={500} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surfaceLight, padding: 14, borderRadius: 16 }}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>Private room</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>Hidden from the room list. Players join with an invite code.</Text>
+        </View>
+        <Switch value={priv} onValueChange={setPriv} trackColor={{ true: colors.gold, false: colors.border }} thumbColor="#fff" />
+      </View>
+    </Sheet>
   );
 }
 

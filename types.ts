@@ -68,11 +68,31 @@ export interface Conversation {
   memberCount?: number; lastMessage?: string | null; lastAt: string;
 }
 
+/** APP = platform-owned game server. ROOM = user-created room inside an APP server. */
+export type ServerKind = 'APP' | 'ROOM';
+
 export interface ServerItem {
-  id: string; name: string; description?: string | null; gameType: string; isPublic: boolean;
-  memberCount: number; maxPlayers: number; isMember: boolean; isOwner: boolean; joinCode?: string;
-  createdBy: UserLite; logoUrl?: string | null;
+  id: string;
+  name: string;
+  description?: string | null;
+  gameType: string;
+  kind: ServerKind;
+  appServerId?: string | null;
+  isActive?: boolean;
+  isPublic: boolean;
+  memberCount: number;
+  maxPlayers: number;
+  isMember: boolean;
+  isOwner: boolean;
+  joinCode?: string;
+  createdBy: UserLite;
+  logoUrl?: string | null;
   upcomingEvents?: EventItem[];
+}
+
+export interface RoomListResponse {
+  rooms: ServerItem[];
+  pagination: { page: number; limit: number; total: number; pages: number };
 }
 
 export interface EventItem {

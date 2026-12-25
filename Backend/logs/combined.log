@@ -6064,3 +6064,300 @@
 [2026-12-21 04:22:49] INFO: Mongoose → users.findOneAndUpdate
 [2026-12-21 04:23:02] WARN: MongoDB disconnected
 [2026-12-21 04:23:03] INFO: MongoDB reconnected
+[2026-12-21 20:49:40] INFO: MongoDB connected → cluster0-shard-00-00.arplt.mongodb.net / coins_app
+[2026-12-21 20:49:40] INFO: [Socket] Socket.io initialised
+[2026-12-21 20:49:40] INFO: 🚀 WEVO Server running on port 5000
+[2026-12-21 20:49:40] INFO: 🌍 Environment: development
+[2026-12-21 20:49:40] INFO: Mongoose → readreceipts.createIndex
+[2026-12-21 20:49:40] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → follows.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → posts.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → servers.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → transactions.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → users.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → reports.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → badges.createIndex
+[2026-12-21 20:49:41] INFO: Mongoose → notifications.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → ads.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → readies.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → auditlogs.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → follows.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → posts.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → servers.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → transactions.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → users.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → games.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → messages.createIndex
+[2026-12-21 20:49:42] INFO: Mongoose → readies.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → auditlogs.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → transactions.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → games.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → messages.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → transactions.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → games.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → reports.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → games.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → reports.createIndex
+[2026-12-21 20:49:43] INFO: Mongoose → games.createIndex
+[2026-12-21 21:06:57] INFO: MongoDB reconnected
+[2026-12-21 21:06:57] INFO: MongoDB reconnected
+[2026-12-21 21:07:18] WARN: MongoDB disconnected
+[2026-12-21 21:07:19] INFO: MongoDB reconnected
+[2026-12-21 21:11:16] WARN: MongoDB disconnected
+[2026-12-21 21:11:16] INFO: MongoDB reconnected
+[2026-12-21 21:19:18] INFO: MongoDB reconnected
+[2026-12-21 21:31:59] WARN: MongoDB disconnected
+[2026-12-21 21:31:59] INFO: MongoDB reconnected
+[2026-12-21 21:33:20] INFO: MongoDB reconnected
+[2026-12-21 21:34:25] WARN: MongoDB disconnected
+[2026-12-21 21:34:26] INFO: MongoDB reconnected
+[2026-12-21 21:43:26] INFO: MongoDB reconnected
+[2026-12-21 21:43:27] INFO: MongoDB reconnected
+[2026-12-21 21:43:49] WARN: MongoDB disconnected
+[2026-12-21 21:43:51] INFO: MongoDB reconnected
+[2026-12-21 21:56:31] INFO: MongoDB reconnected
+[2026-12-21 21:56:31] INFO: MongoDB reconnected
+[2026-12-21 21:57:02] WARN: MongoDB disconnected
+[2026-12-21 21:57:04] INFO: MongoDB reconnected
+[2026-12-21 21:59:23] INFO: MongoDB reconnected
+[2026-12-21 21:59:23] INFO: MongoDB reconnected
+[2026-12-21 21:59:44] WARN: MongoDB disconnected
+[2026-12-21 21:59:45] INFO: MongoDB reconnected
+[2026-12-21 22:01:20] INFO: MongoDB reconnected
+[2026-12-21 22:05:18] INFO: MongoDB reconnected
+[2026-12-21 22:05:18] INFO: MongoDB reconnected
+[2026-12-21 22:05:41] WARN: MongoDB disconnected
+[2026-12-21 22:05:41] INFO: MongoDB reconnected
+[2026-12-21 22:11:02] INFO: MongoDB reconnected
+[2026-12-21 22:11:02] INFO: MongoDB reconnected
+[2026-12-21 22:11:45] WARN: MongoDB disconnected
+[2026-12-21 22:11:59] INFO: MongoDB reconnected
+[2026-12-25 21:45:16] INFO: MongoDB connected → cluster0-shard-00-00.arplt.mongodb.net / coins_app
+[2026-12-25 21:45:16] INFO: [Socket] Socket.io initialised
+[2026-12-25 21:45:16] INFO: 🚀 WEVO Server running on port 5000
+[2026-12-25 21:45:16] INFO: 🌍 Environment: development
+[2026-12-25 21:45:16] INFO: Mongoose → readreceipts.createIndex
+[2026-12-25 21:45:16] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-25 21:45:16] INFO: Mongoose → follows.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → posts.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → servers.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → transactions.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → users.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → reports.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → notifications.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → badges.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → ads.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → readies.createIndex
+[2026-12-25 21:45:17] INFO: Mongoose → auditlogs.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → follows.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → posts.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → games.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → transactions.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → reports.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → servers.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → messages.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → auditlogs.createIndex
+[2026-12-25 21:45:18] INFO: Mongoose → readies.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → reports.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → games.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → transactions.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → servers.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → messages.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → games.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → users.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → transactions.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → servers.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → games.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → servers.createIndex
+[2026-12-25 21:45:19] INFO: Mongoose → games.createIndex
+[2026-12-25 21:45:20] INFO: Mongoose → servers.createIndex
+[2026-12-25 21:45:46] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:47] INFO: Mongoose → users.updateOne
+[2026-12-25 21:45:47] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: Mongoose → transactions.aggregate
+[2026-12-25 21:45:48] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:48] INFO: [Socket] Connected: 6b1b3e4ea6da68fc8ea32d1d
+[2026-12-25 21:45:48] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → posts.find
+[2026-12-25 21:45:48] INFO: Mongoose → posts.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → games.find
+[2026-12-25 21:45:48] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:45:48] INFO: Mongoose → ads.find
+[2026-12-25 21:45:48] INFO: Mongoose → users.find
+[2026-12-25 21:45:48] INFO: Mongoose → users.find
+[2026-12-25 21:45:48] INFO: Mongoose → users.find
+[2026-12-25 21:45:48] INFO: Mongoose → users.find
+[2026-12-25 21:45:50] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:50] INFO: Mongoose → notifications.find
+[2026-12-25 21:45:50] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:45:50] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:45:54] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:55] INFO: Mongoose → games.findOne
+[2026-12-25 21:45:57] INFO: Mongoose → games.findOne
+[2026-12-25 21:45:57] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:57] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:57] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:57] INFO: Mongoose → users.findOne
+[2026-12-25 21:45:58] INFO: Mongoose → games.findOne
+[2026-12-25 21:45:58] INFO: Mongoose → notifications.findOneAndUpdate
+[2026-12-25 21:45:58] INFO: Mongoose → readreceipts.findOneAndUpdate
+[2026-12-25 21:45:58] INFO: Mongoose → games.findOne
+[2026-12-25 21:45:58] INFO: Mongoose → users.find
+[2026-12-25 21:45:58] INFO: Mongoose → users.find
+[2026-12-25 21:45:58] INFO: Mongoose → messages.find
+[2026-12-25 21:45:58] INFO: Mongoose → messages.countDocuments
+[2026-12-25 21:45:59] INFO: Mongoose → users.find
+[2026-12-25 21:46:02] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:02] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:03] INFO: Mongoose → notifications.findOneAndUpdate
+[2026-12-25 21:46:03] INFO: Mongoose → posts.findOne
+[2026-12-25 21:46:03] INFO: Mongoose → users.find
+[2026-12-25 21:46:03] INFO: Mongoose → users.find
+[2026-12-25 21:46:06] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:06] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:06] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:06] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:06] INFO: Mongoose → transactions.aggregate
+[2026-12-25 21:46:06] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:06] INFO: Mongoose → posts.find
+[2026-12-25 21:46:06] INFO: Mongoose → posts.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → games.find
+[2026-12-25 21:46:06] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:06] INFO: Mongoose → ads.find
+[2026-12-25 21:46:08] INFO: Mongoose → users.find
+[2026-12-25 21:46:08] INFO: Mongoose → users.find
+[2026-12-25 21:46:08] INFO: Mongoose → users.find
+[2026-12-25 21:46:08] INFO: Mongoose → users.find
+[2026-12-25 21:46:15] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:15] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:15] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:15] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:15] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:16] INFO: Mongoose → servers.find
+[2026-12-25 21:46:16] INFO: Mongoose → servers.find
+[2026-12-25 21:46:16] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:16] INFO: Mongoose → ads.find
+[2026-12-25 21:46:16] INFO: Mongoose → servers.find
+[2026-12-25 21:46:16] INFO: Mongoose → readies.find
+[2026-12-25 21:46:43] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:43] INFO: Mongoose → readies.findOneAndUpdate
+[2026-12-25 21:46:45] INFO: Mongoose → users.find
+[2026-12-25 21:46:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:45] INFO: Mongoose → servers.find
+[2026-12-25 21:46:45] INFO: Mongoose → ads.find
+[2026-12-25 21:46:45] INFO: Mongoose → servers.find
+[2026-12-25 21:46:45] INFO: Mongoose → servers.find
+[2026-12-25 21:46:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:46] INFO: Mongoose → readies.find
+[2026-12-25 21:46:49] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:51] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:51] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:51] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:51] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:52] INFO: Mongoose → notifications.find
+[2026-12-25 21:46:52] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → transactions.aggregate
+[2026-12-25 21:46:52] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → users.findOne
+[2026-12-25 21:46:52] INFO: Mongoose → games.find
+[2026-12-25 21:46:52] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → posts.find
+[2026-12-25 21:46:52] INFO: Mongoose → posts.countDocuments
+[2026-12-25 21:46:52] INFO: Mongoose → ads.find
+[2026-12-25 21:46:52] INFO: Mongoose → users.find
+[2026-12-25 21:46:52] INFO: Mongoose → users.find
+[2026-12-25 21:46:53] INFO: Mongoose → users.find
+[2026-12-25 21:46:53] INFO: Mongoose → users.find
+[2026-12-25 21:47:52] INFO: Mongoose → users.findOne
+[2026-12-25 21:47:52] INFO: Mongoose → posts.findOne
+[2026-12-25 21:47:52] INFO: Mongoose → users.find
+[2026-12-25 21:47:52] INFO: Mongoose → users.find
+[2026-12-25 21:48:07] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:08] INFO: Mongoose → notifications.find
+[2026-12-25 21:48:08] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:48:08] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:48:10] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:12] INFO: Mongoose → posts.findOne
+[2026-12-25 21:48:12] INFO: Mongoose → users.find
+[2026-12-25 21:48:12] INFO: Mongoose → users.find
+[2026-12-25 21:48:23] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:24] INFO: Mongoose → notifications.find
+[2026-12-25 21:48:24] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:48:24] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 21:48:25] INFO: Mongoose → games.findOne
+[2026-12-25 21:48:25] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:25] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:25] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:25] INFO: Mongoose → games.findOne
+[2026-12-25 21:48:25] INFO: Mongoose → readreceipts.findOneAndUpdate
+[2026-12-25 21:48:25] INFO: Mongoose → games.findOne
+[2026-12-25 21:48:25] INFO: Mongoose → users.find
+[2026-12-25 21:48:25] INFO: Mongoose → users.find
+[2026-12-25 21:48:25] INFO: Mongoose → messages.find
+[2026-12-25 21:48:25] INFO: Mongoose → messages.countDocuments
+[2026-12-25 21:48:26] INFO: Mongoose → users.find
+[2026-12-25 21:48:27] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:27] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:28] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:28] INFO: Mongoose → posts.find
+[2026-12-25 21:48:28] INFO: Mongoose → posts.countDocuments
+[2026-12-25 21:48:28] INFO: Mongoose → transactions.aggregate
+[2026-12-25 21:48:28] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:48:28] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:48:28] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:28] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:28] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:28] INFO: Mongoose → follows.findOne
+[2026-12-25 21:48:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:45] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:47] INFO: Mongoose → transactions.aggregate
+[2026-12-25 21:48:47] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → follows.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → users.findOne
+[2026-12-25 21:48:47] INFO: Mongoose → posts.find
+[2026-12-25 21:48:47] INFO: Mongoose → posts.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → games.find
+[2026-12-25 21:48:47] INFO: Mongoose → games.countDocuments
+[2026-12-25 21:48:47] INFO: Mongoose → ads.find
+[2026-12-25 21:48:47] INFO: Mongoose → users.find
+[2026-12-25 21:48:47] INFO: Mongoose → users.find
+[2026-12-25 21:48:47] INFO: Mongoose → users.find
+[2026-12-25 21:48:47] INFO: Mongoose → users.find
+[2026-12-25 21:50:58] INFO: [Socket] Disconnected: 6b1b3e4ea6da68fc8ea32d1d (ping timeout)
+[2026-12-25 21:50:58] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-25 21:51:27] INFO: MongoDB reconnected
+[2026-12-25 21:52:14] INFO: Mongoose → users.findOne

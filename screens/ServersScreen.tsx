@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
@@ -8,7 +8,7 @@ import { useNav } from '../context/NavContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
-import { Avatar, Button, Card, Chip, Coins, EmptyState, Field, FadeIn, IconButton, ListSkeleton, Pill, PressableScale, ScreenHeader, SectionHeader, Sheet, notifyHaptic } from '../components/ui';
+import { Avatar, Button, Card, Coins, EmptyState, Field, FadeIn, IconButton, ListSkeleton, Pill, PressableScale, ScreenHeader, SectionHeader, Sheet, Chip, notifyHaptic } from '../components/ui';
 import ServerRow from '../components/ServerRow';
 import ChallengeSheet from '../components/ChallengeSheet';
 import { useToast } from '../components/Toast';
@@ -22,19 +22,17 @@ export default function ServersScreen() {
   const toast = useToast();
   const { chatUnread } = useRealtime();
 
+  const [appServers, setAppServers] = useState<ServerItem[]>([]);
   const [mine, setMine] = useState<ServerItem[]>([]);
-  const [discover, setDiscover] = useState<ServerItem[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
   const [ready, setReady] = useState<ReadyEntry[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [joiningId, setJoiningId] = useState<string | null>(null);
 
-  const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [readyOpen, setReadyOpen] = useState(false);
   const [challenge, setChallenge] = useState<{ opp: UserLite; game: string; stake: number } | null>(null);
@@ -45,17 +43,22 @@ export default function ServersScreen() {
   const load = useCallback(async (silent = false) => {
     silent ? setRefreshing(true) : setLoading(true);
     try {
-      const [m, d, a, r, e] = await Promise.all([
+      const [a, m, ad, r, e] = await Promise.all([
+        api.get('/api/server/app'),
         api.get('/api/server/my'),
-        api.get('/api/server', { gameType: filter, search: search.trim() || undefined }),
         api.get('/api/ads'),
         api.get('/api/server/ready'),
         api.get('/api/server/events/upcoming'),
       ]);
-      setMine(m.data.servers); setDiscover(d.data.servers); setAds(a.data.ads); setReady(r.data.ready); setEvents(e.data.events); setError(null);
+      setAppServers(a.data.servers);
+      setMine(m.data.servers);
+      setAds(ad.data.ads);
+      setReady(r.data.ready);
+      setEvents(e.data.events);
+      setError(null);
     } catch (e: any) { setError(e.message); }
     finally { setLoading(false); setRefreshing(false); }
-  }, [filter, search]);
+  }, []);
 
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -94,10 +97,14 @@ export default function ServersScreen() {
     else if (ad.server) nav.push('ServerDetail', { serverId: ad.server.id });
   };
 
+  const filteredApps = search.trim()
+    ? appServers.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : appServers;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScreenHeader title="Servers" subtitle="Find players and get matched"
-        right={<View style={{ flexDirection: 'row', gap: 8 }}><IconButton icon="key-outline" onPress={() => setJoinOpen(true)} /><IconButton icon="add" onPress={() => setCreateOpen(true)} /></View>} />
+      <ScreenHeader title="Servers" subtitle="Pick a game, join a room, get matched"
+        right={<View style={{ flexDirection: 'row', gap: 8 }}><IconButton icon="key-outline" onPress={() => setJoinOpen(true)} /></View>} />
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.gold} />}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
 
@@ -127,6 +134,40 @@ export default function ServersScreen() {
                     </PressableScale>
                   ))}
                 </ScrollView>
+              </View>
+            )}
+
+            {/* game servers (app-owned) */}
+            <SectionHeader title="Game servers" />
+            <Field icon="search" placeholder="Search games" value={search} onChangeText={setSearch} style={{ marginBottom: 12 }} />
+            {filteredApps.length === 0 ? (
+              <Card style={{ alignItems: 'center', paddingVertical: 22 }}>
+                <Ionicons name="game-controller-outline" size={26} color={colors.textTertiary} />
+                <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>
+                  {search ? 'No game servers match your search.' : 'No game servers yet — ask an admin to seed them.'}
+                </Text>
+              </Card>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
+                {filteredApps.map((s) => (
+                  <PressableScale
+                    key={s.id}
+                    onPress={() => nav.push('ServerDetail', { serverId: s.id })}
+                    haptic={false}
+                    scaleTo={0.97}
+                    style={{ width: '48%', backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border }}
+                  >
+                    <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.goldLight, alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                      <Ionicons name={gameIcon(s.gameType)} size={24} color={colors.gold} />
+                    </View>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{s.name}</Text>
+                    <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }} numberOfLines={1}>{gameLabel(s.gameType)}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+                      <Ionicons name="chatbubbles-outline" size={13} color={colors.textTertiary} />
+                      <Text style={{ color: colors.textTertiary, fontSize: 12 }}>Open rooms</Text>
+                    </View>
+                  </PressableScale>
+                ))}
               </View>
             )}
 
@@ -171,10 +212,10 @@ export default function ServersScreen() {
               </>
             )}
 
-            {/* my servers */}
+            {/* my rooms */}
             {mine.length > 0 && (
               <>
-                <SectionHeader title="Your servers" />
+                <SectionHeader title="Your rooms" />
                 {mine.map((s) => (
                   <ServerRow
                     key={s.id}
@@ -185,58 +226,14 @@ export default function ServersScreen() {
                 ))}
               </>
             )}
-
-            {/* discover */}
-            <SectionHeader title="Discover" />
-            <Field icon="search" placeholder="Search public servers" value={search} onChangeText={setSearch} style={{ marginBottom: 10 }} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, marginBottom: 14 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-              <Chip label="All" active={!filter} onPress={() => setFilter(null)} />
-              {GAME_TYPES.map((g) => <Chip key={g.id} label={g.short} icon={g.icon as any} active={filter === g.id} onPress={() => setFilter(filter === g.id ? null : g.id)} />)}
-            </ScrollView>
-            {discover.length === 0 ? <EmptyState icon="server-outline" title="No servers found" subtitle="Create one and invite your friends." action="Create server" onAction={() => setCreateOpen(true)} />
-              : discover.map((s) => <ServerRow key={s.id} server={s} onOpen={() => nav.push('ServerDetail', { serverId: s.id })} onJoin={() => join(s)} joining={joiningId === s.id} />)}
           </FadeIn>
         )}
       </ScrollView>
 
-      <CreateServerSheet visible={createOpen} onClose={() => setCreateOpen(false)} onCreated={(id) => { load(true); nav.push('ServerDetail', { serverId: id }); }} />
       <JoinCodeSheet visible={joinOpen} onClose={() => setJoinOpen(false)} onJoined={(id) => { load(true); nav.push('ServerDetail', { serverId: id }); }} />
       <ReadySheet visible={readyOpen} onClose={() => setReadyOpen(false)} onDone={() => load(true)} />
       {challenge && <ChallengeSheet visible onClose={() => setChallenge(null)} opponent={challenge.opp} defaultGame={challenge.game} defaultStake={challenge.stake} />}
     </View>
-  );
-}
-
-function CreateServerSheet({ visible, onClose, onCreated }: { visible: boolean; onClose: () => void; onCreated: (id: string) => void }) {
-  const { colors } = useTheme();
-  const toast = useToast();
-  const [name, setName] = useState(''); const [desc, setDesc] = useState('');
-  const [game, setGame] = useState('PUBG_MOBILE'); const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
-  useEffect(() => { if (visible) { setName(''); setDesc(''); setPriv(false); } }, [visible]);
-  const create = async () => {
-    if (name.trim().length < 3) return toast.show('Name must be at least 3 characters.', 'error');
-    setBusy(true);
-    try {
-      const r = await api.post('/api/server/create', { name: name.trim(), description: desc.trim(), gameType: game, isPublic: !priv });
-      notifyHaptic('success'); onClose(); onCreated(r.data.server.id);
-    } catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
-  };
-  return (
-    <Sheet visible={visible} onClose={onClose} title="Create a server" footer={<Button title="Create server" icon="add-circle-outline" onPress={create} loading={busy} />}>
-      <Field label="Server name" value={name} onChangeText={setName} placeholder="e.g. Lagos PUBG Arena" maxLength={60} />
-      <Field label="Description" value={desc} onChangeText={setDesc} multiline placeholder="What is this server about?" maxLength={500} />
-      <Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: '700', marginBottom: 8 }}>Main game</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        {GAME_TYPES.map((g) => <Chip key={g.id} label={g.short} icon={g.icon as any} active={game === g.id} onPress={() => setGame(g.id)} />)}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surfaceLight, padding: 14, borderRadius: 16 }}>
-        <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>Private server</Text>
-          <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>Hidden from Discover. Players join with an invite code.</Text>
-        </View>
-        <Switch value={priv} onValueChange={setPriv} trackColor={{ true: colors.gold, false: colors.border }} thumbColor="#fff" />
-      </View>
-    </Sheet>
   );
 }
 
@@ -250,7 +247,7 @@ function JoinCodeSheet({ visible, onClose, onJoined }: { visible: boolean; onClo
     catch (e: any) { toast.show(e.message, 'error'); } finally { setBusy(false); }
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title="Join with invite code" footer={<Button title="Join server" onPress={join} loading={busy} disabled={code.trim().length < 4} />}>
+    <Sheet visible={visible} onClose={onClose} title="Join with invite code" footer={<Button title="Join room" onPress={join} loading={busy} disabled={code.trim().length < 4} />}>
       <Field label="Invite code" value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} placeholder="A1B2C3" maxLength={10} icon="key-outline" />
     </Sheet>
   );

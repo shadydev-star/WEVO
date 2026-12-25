@@ -30,8 +30,12 @@ const serverSchema = new mongoose.Schema(
   {
     name:        { type: String, required: true, trim: true, minlength: 3, maxlength: 60 },
     description: { type: String, default: null, maxlength: 500 },
+    // APP = owned by the platform (admin-seeded). ROOM = user-created inside an APP server.
+    kind:        { type: String, enum: ["APP", "ROOM"], default: "ROOM", index: true },
+    appServerId: { type: mongoose.Schema.Types.ObjectId, ref: "Server", default: null, index: true },
+    isActive:    { type: Boolean, default: true },
     isPublic:    { type: Boolean, default: true },
-    joinCode:    { type: String, default: null, index: true, sparse: true }, // private servers
+    joinCode:    { type: String, default: null, index: true, sparse: true }, // private ROOMs
     gameType:    { type: String, required: true, enum: GAME_TYPES },
     createdBy:   { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     maxPlayers:  { type: Number, default: 100, min: 2, max: 1000 },
@@ -54,6 +58,8 @@ const serverSchema = new mongoose.Schema(
   }
 );
 
+serverSchema.index({ kind: 1, isActive: 1, gameType: 1 });
+serverSchema.index({ kind: 1, appServerId: 1, createdAt: -1 });
 serverSchema.index({ isPublic: 1, gameType: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Server", serverSchema);

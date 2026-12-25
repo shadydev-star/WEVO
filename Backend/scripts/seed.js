@@ -1,4 +1,4 @@
-// scripts/seed.js — creates badges, staff accounts, demo players and servers.
+// scripts/seed.js — creates badges, staff accounts, demo players, app servers and demo rooms.
 //   npm run seed          (safe to re-run; existing records are kept)
 require("dotenv").config();
 const mongoose = require("mongoose");
@@ -36,24 +36,65 @@ const PASSWORD = process.env.SEED_PASSWORD || "Password123!";
     users[p.username] = u;
   }
 
-  const defs = [
-    { name: "PUBG Mobile Arena", gameType: "PUBG_MOBILE", description: "Squad-up and 1v1 custom rooms.", owner: "ShadowGamer" },
-    { name: "FIFA PS5 Champions", gameType: "FIFA_PS5", description: "Console showdowns, screenshot proof required.", owner: "ProKicker99" },
-    { name: "8 Ball Pool Lounge", gameType: "EIGHT_BALL", description: "Quick matches, fair play.", owner: "PoolShark" },
+  // ── App-owned servers (the platform's game categories) ──────────────────────
+  const appDefs = [
+    { name: "PUBG Mobile Arena", gameType: "PUBG_MOBILE", description: "Squad-up and 1v1 custom rooms." },
+    { name: "FIFA PS5 Champions", gameType: "FIFA_PS5", description: "Console showdowns, screenshot proof required." },
+    { name: "8 Ball Pool Lounge", gameType: "EIGHT_BALL", description: "Quick matches, fair play." },
+    { name: "Browser Games Hub", gameType: "ONLINE_BROWSER", description: "Casual browser-game matchups." },
+    { name: "Other Games", gameType: "OTHER", description: "Anything else you want to play for coins." },
   ];
-  for (const d of defs) {
-    let s = await Server.findOne({ name: d.name });
+  const appServers = {};
+  for (const d of appDefs) {
+    let s = await Server.findOne({ kind: "APP", gameType: d.gameType });
     if (!s) {
       s = await Server.create({
-        name: d.name, gameType: d.gameType, description: d.description,
-        createdBy: users[d.owner]._id, members: Object.values(users).map((u) => u._id),
-        events: [{ title: "Weekend Tournament", description: "Winner takes the pot.", scheduledAt: new Date(Date.now() + 2 * 24 * 3600 * 1000), entryFee: 500 }],
+        ...d,
+        kind: "APP",
+        isActive: true,
+        isPublic: true,
+        createdBy: users.admin._id,
+        members: [],
+      });
+    }
+    appServers[d.gameType] = s;
+  }
+
+  // ── Demo rooms inside the app servers ───────────────────────────────────────
+  const roomDefs = [
+    { appGame: "PUBG_MOBILE", name: "Lagos PUBG #1", description: "Open room — all stakes welcome.", owner: "ShadowGamer", priv: false },
+    { appGame: "PUBG_MOBILE", name: "1v1 Stakes Only", description: "High-stakes 1v1s, screenshot proof required.", owner: "ShadowGamer", priv: true },
+    { appGame: "FIFA_PS5", name: "FIFA PS5 Champions Room", description: "Console showdowns, screenshot proof required.", owner: "ProKicker99", priv: false },
+    { appGame: "EIGHT_BALL", name: "8 Ball Pool Lounge", description: "Quick matches, fair play.", owner: "PoolShark", priv: false },
+  ];
+  for (const d of roomDefs) {
+    const parent = appServers[d.appGame];
+    let room = await Server.findOne({ kind: "ROOM", appServerId: parent._id, name: d.name });
+    if (!room) {
+      room = await Server.create({
+        name: d.name,
+        description: d.description,
+        kind: "ROOM",
+        appServerId: parent._id,
+        gameType: parent.gameType,
+        isPublic: !d.priv,
+        joinCode: d.priv ? require("crypto").randomBytes(4).toString("hex").toUpperCase().slice(0, 6) : null,
+        createdBy: users[d.owner]._id,
+        members: [users[d.owner]._id, users.demo._id].filter(Boolean),
+        events: [{
+          title: "Weekend Tournament",
+          description: "Winner takes the pot.",
+          scheduledAt: new Date(Date.now() + 2 * 24 * 3600 * 1000),
+          entryFee: 500,
+        }],
       });
     }
   }
+
   await Follow.updateOne({ follower: users.demo._id, following: users.ShadowGamer._id }, {}, { upsert: true });
 
   console.log("\n✅ Seed complete. Login with password:", PASSWORD);
-  console.log("   admin@wevo.app / moderator@wevo.app / demo@wevo.app / shadow@wevo.app\n");
+  console.log("   admin@wevo.app / moderator@wevo.app / demo@wevo.app / shadow@wevo.app");
+  console.log("   App servers:", Object.keys(appServers).join(", "), "\n");
   await mongoose.disconnect();
 })().catch((e) => { console.error(e); process.exit(1); });
