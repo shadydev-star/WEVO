@@ -6361,3 +6361,301 @@
 [2026-12-25 21:50:58] INFO: Mongoose → users.findOneAndUpdate
 [2026-12-25 21:51:27] INFO: MongoDB reconnected
 [2026-12-25 21:52:14] INFO: Mongoose → users.findOne
+[2026-12-25 22:10:11] INFO: Mongoose → users.findOne
+[2026-12-25 22:10:18] INFO: Mongoose → users.findOne
+[2026-12-25 22:10:18] INFO: [Socket] Connected: 6b1b3e4ea6da68fc8ea32d1d
+[2026-12-25 22:11:01] INFO: [Socket] Disconnected: 6b1b3e4ea6da68fc8ea32d1d (transport close)
+[2026-12-25 22:11:01] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-25 22:11:17] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:18] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:19] INFO: [Socket] Connected: 6b1b3e4ea6da68fc8ea32d1d
+[2026-12-25 22:11:19] INFO: Mongoose → games.find
+[2026-12-25 22:11:19] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:11:19] INFO: Mongoose → ads.find
+[2026-12-25 22:11:19] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 22:11:20] INFO: Mongoose → users.find
+[2026-12-25 22:11:20] INFO: Mongoose → users.find
+[2026-12-25 22:11:21] INFO: Mongoose → transactions.aggregate
+[2026-12-25 22:11:21] INFO: Mongoose → follows.countDocuments
+[2026-12-25 22:11:21] INFO: Mongoose → follows.countDocuments
+[2026-12-25 22:11:21] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:11:21] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:11:21] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:11:21] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:21] INFO: Mongoose → posts.find
+[2026-12-25 22:11:21] INFO: Mongoose → posts.countDocuments
+[2026-12-25 22:11:22] INFO: Mongoose → users.find
+[2026-12-25 22:11:22] INFO: Mongoose → users.find
+[2026-12-25 22:11:24] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:24] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:24] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:24] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:25] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:41] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:41] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:41] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:41] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:41] INFO: Mongoose → users.findOne
+[2026-12-25 22:11:44] WARN: MongoDB disconnected
+[2026-12-25 22:12:12] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:12] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:12] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:12] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:12] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:13] INFO: MongoDB reconnected
+[2026-12-25 22:12:15] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:15] INFO: Mongoose → ads.find
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:15] INFO: Mongoose → ads.find
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:15] INFO: Mongoose → servers.find
+[2026-12-25 22:12:16] INFO: Mongoose → ads.find
+[2026-12-25 22:12:16] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:16] INFO: Mongoose → servers.find
+[2026-12-25 22:12:16] INFO: Mongoose → readies.find
+[2026-12-25 22:12:16] INFO: Mongoose → servers.find
+[2026-12-25 22:12:16] INFO: Mongoose → users.find
+[2026-12-25 22:12:16] INFO: Mongoose → users.find
+[2026-12-25 22:12:16] INFO: Mongoose → users.find
+[2026-12-25 22:12:16] INFO: Mongoose → readies.find
+[2026-12-25 22:12:17] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:17] INFO: Mongoose → readies.find
+[2026-12-25 22:12:32] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:33] INFO: Mongoose → servers.findOne
+[2026-12-25 22:12:33] INFO: Mongoose → users.find
+[2026-12-25 22:12:33] INFO: Mongoose → servers.find
+[2026-12-25 22:12:33] INFO: Mongoose → users.find
+[2026-12-25 22:12:43] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:44] INFO: Mongoose → servers.findOne
+[2026-12-25 22:12:44] INFO: Mongoose → servers.insertOne
+[2026-12-25 22:12:44] INFO: Mongoose → users.find
+[2026-12-25 22:12:44] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:44] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:45] INFO: Mongoose → servers.findOne
+[2026-12-25 22:12:45] INFO: Mongoose → servers.findOne
+[2026-12-25 22:12:45] INFO: Mongoose → users.find
+[2026-12-25 22:12:45] INFO: Mongoose → users.find
+[2026-12-25 22:12:45] INFO: Mongoose → servers.find
+[2026-12-25 22:12:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:12:45] INFO: Mongoose → users.find
+[2026-12-25 22:12:45] INFO: Mongoose → servers.findOne
+[2026-12-25 22:12:45] INFO: Mongoose → users.find
+[2026-12-25 22:13:32] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:34] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:34] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:34] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:34] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:34] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:34] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:35] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:35] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:35] INFO: [Socket] Connected: 6b14307c773be8f363bf16d6
+[2026-12-25 22:13:35] INFO: Mongoose → transactions.aggregate
+[2026-12-25 22:13:35] INFO: Mongoose → follows.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → follows.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:35] INFO: Mongoose → games.find
+[2026-12-25 22:13:35] INFO: Mongoose → games.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → notifications.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → ads.find
+[2026-12-25 22:13:35] INFO: Mongoose → posts.find
+[2026-12-25 22:13:35] INFO: Mongoose → posts.countDocuments
+[2026-12-25 22:13:35] INFO: Mongoose → users.find
+[2026-12-25 22:13:35] INFO: Mongoose → users.find
+[2026-12-25 22:13:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:45] INFO: Mongoose → servers.find
+[2026-12-25 22:13:45] INFO: Mongoose → ads.find
+[2026-12-25 22:13:45] INFO: Mongoose → servers.find
+[2026-12-25 22:13:45] INFO: Mongoose → servers.find
+[2026-12-25 22:13:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:45] INFO: Mongoose → users.find
+[2026-12-25 22:13:45] INFO: Mongoose → readies.find
+[2026-12-25 22:13:45] INFO: Mongoose → users.find
+[2026-12-25 22:13:48] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:48] INFO: Mongoose → servers.findOne
+[2026-12-25 22:13:49] INFO: Mongoose → users.find
+[2026-12-25 22:13:50] INFO: Mongoose → servers.find
+[2026-12-25 22:13:51] INFO: Mongoose → users.find
+[2026-12-25 22:13:53] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:54] INFO: Mongoose → servers.findOne
+[2026-12-25 22:13:55] INFO: Mongoose → users.find
+[2026-12-25 22:13:55] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:55] INFO: Mongoose → servers.findOne
+[2026-12-25 22:13:55] INFO: Mongoose → users.find
+[2026-12-25 22:13:59] INFO: Mongoose → users.findOne
+[2026-12-25 22:13:59] INFO: Mongoose → servers.findOne
+[2026-12-25 22:13:59] INFO: Mongoose → servers.updateOne
+[2026-12-25 22:13:59] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:00] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:00] INFO: Mongoose → users.find
+[2026-12-25 22:14:00] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:00] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:00] INFO: Mongoose → users.find
+[2026-12-25 22:14:08] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:09] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:09] INFO: Mongoose → users.find
+[2026-12-25 22:14:09] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:09] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:10] INFO: Mongoose → users.find
+[2026-12-25 22:14:12] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:13] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:13] INFO: Mongoose → users.find
+[2026-12-25 22:14:13] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:13] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:13] INFO: Mongoose → users.find
+[2026-12-25 22:14:22] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:22] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:22] INFO: Mongoose → users.find
+[2026-12-25 22:14:24] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:24] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:24] INFO: Mongoose → users.find
+[2026-12-25 22:14:27] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:27] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:27] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:28] INFO: Mongoose → readreceipts.findOneAndUpdate
+[2026-12-25 22:14:28] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:28] INFO: Mongoose → messages.find
+[2026-12-25 22:14:28] INFO: Mongoose → messages.countDocuments
+[2026-12-25 22:14:39] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:39] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:39] INFO: Mongoose → messages.insertOne
+[2026-12-25 22:14:39] INFO: Mongoose → users.find
+[2026-12-25 22:14:39] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:46] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:46] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:46] INFO: Mongoose → users.findOne
+[2026-12-25 22:14:46] INFO: Mongoose → readreceipts.findOneAndUpdate
+[2026-12-25 22:14:46] INFO: Mongoose → servers.findOne
+[2026-12-25 22:14:46] INFO: Mongoose → messages.find
+[2026-12-25 22:14:46] INFO: Mongoose → messages.countDocuments
+[2026-12-25 22:14:46] INFO: Mongoose → users.find
+[2026-12-25 22:15:05] INFO: Mongoose → users.findOne
+[2026-12-25 22:15:05] INFO: Mongoose → servers.findOne
+[2026-12-25 22:15:05] INFO: Mongoose → messages.insertOne
+[2026-12-25 22:15:05] INFO: Mongoose → users.find
+[2026-12-25 22:15:05] INFO: Mongoose → servers.findOne
+[2026-12-25 22:16:44] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:44] INFO: Mongoose → readies.findOneAndUpdate
+[2026-12-25 22:16:45] INFO: Mongoose → users.find
+[2026-12-25 22:16:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:45] INFO: Mongoose → servers.find
+[2026-12-25 22:16:45] INFO: Mongoose → servers.find
+[2026-12-25 22:16:45] INFO: Mongoose → ads.find
+[2026-12-25 22:16:45] INFO: Mongoose → servers.find
+[2026-12-25 22:16:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:45] INFO: Mongoose → users.find
+[2026-12-25 22:16:45] INFO: Mongoose → users.find
+[2026-12-25 22:16:45] INFO: Mongoose → readies.find
+[2026-12-25 22:16:56] INFO: Mongoose → users.findOne
+[2026-12-25 22:16:56] INFO: Mongoose → servers.findOne
+[2026-12-25 22:16:56] INFO: Mongoose → users.find
+[2026-12-25 22:16:56] INFO: Mongoose → servers.find
+[2026-12-25 22:17:18] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:18] INFO: Mongoose → readies.findOneAndUpdate
+[2026-12-25 22:17:18] INFO: Mongoose → users.find
+[2026-12-25 22:17:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:19] INFO: Mongoose → servers.find
+[2026-12-25 22:17:19] INFO: Mongoose → servers.find
+[2026-12-25 22:17:19] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:19] INFO: Mongoose → ads.find
+[2026-12-25 22:17:19] INFO: Mongoose → servers.find
+[2026-12-25 22:17:19] INFO: Mongoose → users.find
+[2026-12-25 22:17:19] INFO: Mongoose → readies.find
+[2026-12-25 22:17:19] INFO: Mongoose → users.find
+[2026-12-25 22:17:19] INFO: Mongoose → users.find
+[2026-12-25 22:17:23] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:24] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:27] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:27] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:27] INFO: Mongoose → games.insertOne
+[2026-12-25 22:17:29] INFO: Mongoose → messages.insertOne
+[2026-12-25 22:17:29] INFO: Mongoose → users.find
+[2026-12-25 22:17:29] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:29] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:30] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:30] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:30] INFO: Mongoose → notifications.insertOne
+[2026-12-25 22:17:30] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:30] INFO: Mongoose → users.find
+[2026-12-25 22:17:30] INFO: Mongoose → users.find
+[2026-12-25 22:17:31] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:31] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:31] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:31] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:33] INFO: Mongoose → readreceipts.findOneAndUpdate
+[2026-12-25 22:17:33] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:33] INFO: Mongoose → games.findOne
+[2026-12-25 22:17:33] INFO: Mongoose → messages.find
+[2026-12-25 22:17:33] INFO: Mongoose → messages.countDocuments
+[2026-12-25 22:17:33] INFO: Mongoose → users.find
+[2026-12-25 22:17:33] INFO: Mongoose → users.find
+[2026-12-25 22:17:33] INFO: Mongoose → users.find
+[2026-12-25 22:17:45] INFO: Mongoose → users.findOne
+[2026-12-25 22:17:55] INFO: Mongoose → users.findOne
+[2026-12-25 22:18:05] WARN: MongoDB disconnected
+[2026-12-25 22:18:35] ERROR: [POST] /api/game/6b2edd6767de9736b6a32532/offer → MongoServerSelectionError: getaddrinfo ENOTFOUND cluster0-shard-00-00.arplt.mongodb.net
+    at Topology.selectServer (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\sdam\topology.js:347:38)
+    at async tryOperation (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\operations\execute_operation.js:199:22)
+    at async executeOperation (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async FindCursor._initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\find_cursor.js:62:26)
+    at async FindCursor.cursorInit (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:620:27)
+    at async FindCursor.fetchBatch (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:654:13)
+    at async FindCursor.next (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:326:17)
+    at async Collection.findOne (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\collection.js:313:24)
+    at async model.Query._findOne (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\lib\query.js:2771:15)
+    at async model.Query.exec (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\lib\query.js:4797:63)
+[2026-12-25 22:18:44] ERROR: [GET] /api/notifications/fetch?limit=50 → MongoServerSelectionError: getaddrinfo ENOTFOUND cluster0-shard-00-00.arplt.mongodb.net
+    at Topology.selectServer (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\sdam\topology.js:347:38)
+    at async tryOperation (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\operations\execute_operation.js:199:22)
+    at async executeOperation (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async FindCursor._initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\find_cursor.js:62:26)
+    at async FindCursor.cursorInit (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:620:27)
+    at async FindCursor.fetchBatch (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:654:13)
+    at async FindCursor.next (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:326:17)
+    at async Collection.findOne (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\collection.js:313:24)
+    at async model.Query._findOne (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\lib\query.js:2771:15)
+    at async model.Query.exec (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\lib\query.js:4797:63)
+[2026-12-25 22:19:22] INFO: Mongoose → users.findOne
+[2026-12-25 22:19:52] ERROR: [GET] /api/notifications/fetch?limit=50 → MongoServerSelectionError: getaddrinfo ENOTFOUND cluster0-shard-00-00.arplt.mongodb.net
+    at Topology.selectServer (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\sdam\topology.js:347:38)
+    at async tryOperation (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\operations\execute_operation.js:150:18)
+    at async executeOperation (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async FindCursor._initialize (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\find_cursor.js:62:26)
+    at async FindCursor.cursorInit (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:620:27)
+    at async FindCursor.fetchBatch (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:654:13)
+    at async FindCursor.next (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\cursor\abstract_cursor.js:326:17)
+    at async Collection.findOne (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\node_modules\mongodb\lib\collection.js:313:24)
+    at async model.Query._findOne (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\lib\query.js:2771:15)
+    at async model.Query.exec (C:\Users\HomePC\WEVO\WevoApp\Backend\node_modules\mongoose\lib\query.js:4797:63)
+[2026-12-25 22:20:04] INFO: [Socket] Disconnected: 6b1b3e4ea6da68fc8ea32d1d (transport close)
+[2026-12-25 22:20:04] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-25 22:20:04] INFO: [Socket] Disconnected: 6b14307c773be8f363bf16d6 (transport close)
+[2026-12-25 22:20:04] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-25 22:20:16] INFO: MongoDB reconnected
+[2026-12-25 22:33:49] WARN: MongoDB disconnected
+[2026-12-25 22:34:03] INFO: MongoDB reconnected
