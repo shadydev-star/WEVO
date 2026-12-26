@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as WebBrowser from 'expo-web-browser';
 import { Paystack } from 'react-native-paystack-modal';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -174,23 +175,32 @@ function MoneySheet({ mode, onClose, summary, onDone }: { mode: Mode; onClose: (
       try {
         // 1. Backend initializes a Paystack transaction for N coins
         const init = await api.post('/api/coins/paystack/init', { coins: n });
-        const access_code = (init as any).data?.access_code ?? (init as any).access_code;
-        if (!access_code) throw new Error('No access code returned');
+        const data = (init as any).data ?? init;
+        const access_code = data.access_code;
+        const authorization_url = data.authorization_url;
+        if (!access_code && !authorization_url) throw new Error('No access code returned');
 
-        // 2. Open Paystack checkout
-        await new Promise<void>((resolve, reject) => {
-          Paystack.resumeTransaction(access_code, {
-            onSuccess: () => { notifyHaptic('success'); resolve(); },
-            onCancel: () => reject(new Error('Payment cancelled')),
-            onError: (e: any) => reject(new Error(e?.message || 'Payment failed')),
+        if (Platform.OS === 'web') {
+          // 2a. Web: open Paystack checkout in a new tab (WebView is not supported)
+          const url = authorization_url || `https://checkout.paystack.com/${access_code}`;
+          await WebBrowser.openBrowserAsync(url);
+          toast.show('Complete payment in the new tab — coins will arrive shortly', 'success');
+          onDone();
+          onClose();
+        } else {
+          // 2b. Mobile: in-app Paystack modal
+          await new Promise<void>((resolve, reject) => {
+            Paystack.resumeTransaction(access_code, {
+              onSuccess: () => { notifyHaptic('success'); resolve(); },
+              onCancel: () => reject(new Error('Payment cancelled')),
+              onError: (e: any) => reject(new Error(e?.message || 'Payment failed')),
+            });
           });
-        });
-
-        // 3. Do NOT credit coins here — the webhook does it.
-        //    Just refresh once; the balance updates when the webhook lands.
-        toast.show('Payment successful — coins will arrive shortly', 'success');
-        onDone();
-        onClose();
+          // 3. Do NOT credit coins here — the webhook does it.
+          toast.show('Payment successful — coins will arrive shortly', 'success');
+          onDone();
+          onClose();
+        }
       } catch (e: any) {
         notifyHaptic('error');
         toast.show(e.message, 'error');

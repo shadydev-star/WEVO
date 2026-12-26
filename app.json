@@ -53,7 +53,8 @@
           "cameraPermission": "Take photos for your profile or as match proof."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ]
   }
 }

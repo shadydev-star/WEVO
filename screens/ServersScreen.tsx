@@ -137,40 +137,73 @@ export default function ServersScreen() {
               </View>
             )}
 
-            {/* game servers (app-owned) */}
-            <SectionHeader title="Game servers" />
-            <Field icon="search" placeholder="Search games" value={search} onChangeText={setSearch} style={{ marginBottom: 12 }} />
-            {filteredApps.length === 0 ? (
-              <Card style={{ alignItems: 'center', paddingVertical: 22 }}>
-                <Ionicons name="game-controller-outline" size={26} color={colors.textTertiary} />
-                <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>
-                  {search ? 'No game servers match your search.' : 'No game servers yet — ask an admin to seed them.'}
-                </Text>
-              </Card>
-            ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
-                {filteredApps.map((s) => (
-                  <PressableScale
-                    key={s.id}
-                    onPress={() => nav.push('ServerDetail', { serverId: s.id })}
-                    haptic={false}
-                    scaleTo={0.97}
-                    style={{ width: '48%', backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border }}
-                  >
-                    <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.goldLight, alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
-                      <Ionicons name={gameIcon(s.gameType)} size={24} color={colors.gold} />
-                    </View>
-                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{s.name}</Text>
-                    <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }} numberOfLines={1}>{gameLabel(s.gameType)}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-                      <Ionicons name="chatbubbles-outline" size={13} color={colors.textTertiary} />
-                      <Text style={{ color: colors.textTertiary, fontSize: 12 }}>Open rooms</Text>
-                    </View>
-                  </PressableScale>
-                ))}
-              </View>
-            )}
+{/* game servers (app-owned) */}
+<SectionHeader title="Game servers" />
+<Field icon="search" placeholder="Search games" value={search} onChangeText={setSearch} style={{ marginBottom: 12 }} />
+{filteredApps.length === 0 ? (
+  <Card style={{ alignItems: 'center', paddingVertical: 22 }}>
+    <Ionicons name="game-controller-outline" size={26} color={colors.textTertiary} />
+    <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>
+      {search ? 'No game servers match your search.' : 'No game servers yet — ask an admin to seed them.'}
+    </Text>
+  </Card>
+) : (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
+    {filteredApps.map((s) => (
+      <PressableScale
+        key={s.id}
+        onPress={() => nav.push('ServerDetail', { serverId: s.id })}
+        haptic={false}
+        scaleTo={0.96}
+        style={{
+          flexBasis: '30%',
+          flexGrow: 1,
+          backgroundColor: colors.surface,
+          borderRadius: 16,
+          padding: 10,
+          borderWidth: 1,
+          borderColor: colors.border,
+          alignItems: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            backgroundColor: colors.goldLight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 8,
+          }}
+        >
+          <Ionicons name={gameIcon(s.gameType)} size={20} color={colors.gold} />
+        </View>
 
+        <Text
+          style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 12, textAlign: 'center' }}
+          numberOfLines={1}
+        >
+          {gameLabel(s.gameType)}
+        </Text>
+
+        <Text
+          style={{ color: colors.textSecondary, fontSize: 10, marginTop: 2, textAlign: 'center' }}
+          numberOfLines={1}
+        >
+          {s.name}
+        </Text>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 8 }}>
+          <Ionicons name="chatbubbles-outline" size={11} color={colors.textTertiary} />
+          <Text style={{ color: colors.textTertiary, fontSize: 10 }} numberOfLines={1}>
+            Open rooms
+          </Text>
+        </View>
+      </PressableScale>
+    ))}
+  </View>
+)}
             {/* ready to contest */}
             <SectionHeader title="Ready to contest" action={amReady ? 'Stop' : 'I’m ready'} onAction={amReady ? stopReady : () => setReadyOpen(true)} />
             {ready.length === 0 ? (
