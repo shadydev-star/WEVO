@@ -7609,3 +7609,7 @@
 [2026-12-27 00:29:43] INFO: Mongoose → users.findOne
 [2026-12-27 00:29:43] INFO: Mongoose → users.findOne
 [2026-12-27 00:29:43] INFO: [Socket] Connected: 6b2edbcfb372d359da1f7499
+[2026-12-27 00:34:31] INFO: [Socket] Disconnected: 6b2edbcfb372d359da1f7499 (transport close)
+[2026-12-27 00:34:31] INFO: Mongoose → users.findOneAndUpdate
+[2026-12-27 00:34:43] WARN: MongoDB disconnected
+[2026-12-27 00:34:43] INFO: MongoDB reconnected
