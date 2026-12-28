@@ -85,17 +85,24 @@ exports.updateProfile = async (req, res, next) => {
   try {
     const { username, bio, photoUrl } = req.body;
     const updates = {};
+
     if (username !== undefined) {
       if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) throw new AppError("Username must be 3–30 letters, numbers or underscores.", 400);
       const taken = await User.findOne({ username, _id: { $ne: req.user._id } });
       if (taken) throw new AppError("Username is already taken.", 409);
       updates.username = username;
     }
-    if (bio !== undefined) updates.bio = String(bio).slice(0, 300);
-    if (photoUrl !== undefined) updates.photoUrl = photoUrl;
 
-    // Upload avatar to Cloudinary (if a file was sent)
+    if (bio !== undefined) updates.bio = String(bio).slice(0, 300);
+
+    // Only accept a plain string URL in the body — never an object from FormData.
+    if (typeof photoUrl === "string" && photoUrl.trim().length > 0) {
+      updates.photoUrl = photoUrl.trim();
+    }
+
+    // A real uploaded file always wins over any body photoUrl.
     if (req.file) {
+      if (!req.file.buffer) throw new AppError("Uploaded file is invalid.", 400);
       updates.photoUrl = await uploadBuffer(req.file.buffer, "wevo/avatars");
       console.log("[cloudinary] avatar uploaded ->", updates.photoUrl);
     }
@@ -219,9 +226,11 @@ exports.createPost = async (req, res, next) => {
     const content = (req.body.content || "").trim();
     if (!content && !req.file) throw new AppError("Write something or attach an image.", 400);
 
-    // Upload post image to Cloudinary (if a file was sent)
     let imageUrl = null;
-    if (req.file) imageUrl = await uploadBuffer(req.file.buffer, "wevo/posts");
+    if (req.file) {
+      if (!req.file.buffer) throw new AppError("Uploaded file is invalid.", 400);
+      imageUrl = await uploadBuffer(req.file.buffer, "wevo/posts");
+    }
 
     const post = await Post.create({
       user: req.user._id, content: content || null, imageUrl,
