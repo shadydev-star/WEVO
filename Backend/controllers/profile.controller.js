@@ -103,7 +103,11 @@ exports.updateProfile = async (req, res, next) => {
     // A real uploaded file always wins over any body photoUrl.
     if (req.file) {
       if (!req.file.buffer) throw new AppError("Uploaded file is invalid.", 400);
-      updates.photoUrl = await uploadBuffer(req.file.buffer, "wevo/avatars");
+      const url = await uploadBuffer(req.file.buffer, "wevo/avatars");
+      if (typeof url !== "string" || !url.startsWith("http")) {
+        throw new AppError("Image upload failed — no URL returned.", 502);
+      }
+      updates.photoUrl = url;
       console.log("[cloudinary] avatar uploaded ->", updates.photoUrl);
     }
 
@@ -229,7 +233,11 @@ exports.createPost = async (req, res, next) => {
     let imageUrl = null;
     if (req.file) {
       if (!req.file.buffer) throw new AppError("Uploaded file is invalid.", 400);
-      imageUrl = await uploadBuffer(req.file.buffer, "wevo/posts");
+      const url = await uploadBuffer(req.file.buffer, "wevo/posts");
+      if (typeof url !== "string" || !url.startsWith("http")) {
+        throw new AppError("Image upload failed — no URL returned.", 502);
+      }
+      imageUrl = url;
     }
 
     const post = await Post.create({

@@ -8118,3 +8118,46 @@
 [2026-12-28 22:57:22] INFO: Mongoose → games.createIndex
 [2026-12-28 22:57:23] INFO: Mongoose → servers.createIndex
 [2026-12-28 22:57:23] INFO: Mongoose → readies.createIndex
+[2026-12-28 23:04:41] WARN: MongoDB disconnected
+[2026-12-28 23:04:43] INFO: MongoDB reconnected
+[2026-12-28 23:12:23] INFO: MongoDB connected → cluster0-shard-00-00.arplt.mongodb.net / coins_app
+[2026-12-28 23:12:23] INFO: [Socket] Socket.io initialised
+[2026-12-28 23:12:23] INFO: 🚀 WEVO Server running on port 5000
+[2026-12-28 23:12:23] INFO: 🌍 Environment: development
+[2026-12-28 23:12:23] INFO: Mongoose → readreceipts.createIndex
+[2026-12-28 23:12:23] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → follows.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → posts.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → servers.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → users.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → transactions.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → reports.createIndex
+[2026-12-28 23:12:24] INFO: Mongoose → notifications.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → badges.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → ads.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → readies.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → auditlogs.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → follows.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → servers.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → posts.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → messages.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → users.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → reports.createIndex
+[2026-12-28 23:12:25] INFO: Mongoose → games.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → readies.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → auditlogs.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → pendingdeposits.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → servers.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → messages.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → reports.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → games.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → servers.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → transactions.createIndex
+[2026-12-28 23:12:26] INFO: Mongoose → games.createIndex
+[2026-12-28 23:12:27] INFO: Mongoose → servers.createIndex
+[2026-12-28 23:12:27] INFO: Mongoose → games.createIndex
+[2026-12-28 23:12:27] INFO: Mongoose → transactions.createIndex
+[2026-12-28 23:12:27] INFO: Mongoose → servers.createIndex
+[2026-12-28 23:12:27] INFO: Mongoose → games.createIndex
+[2026-12-28 23:12:27] INFO: Mongoose → transactions.createIndex
