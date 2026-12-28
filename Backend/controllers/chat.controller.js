@@ -3,7 +3,7 @@ const { Message, Game, Server, ReadReceipt } = require("../models");
 const AppError = require("../utils/AppError");
 const notifService = require("../services/notification.service");
 const { previewOf, broadcastConversationUpdate, broadcastConversationRefetch } = require("../services/conversation.service");
-const { fileUrl } = require("../middleware/upload");
+const { uploadBuffer } = require("../utils/cloudinaryUpload");
 
 const isStaff = (user) => ["MODERATOR", "ADMIN"].includes(user.role);
 const isGamePlayer = (game, userId) =>
@@ -16,7 +16,7 @@ const readMap = async (userId, kind, refIds) => {
   return Object.fromEntries(rows.map((r) => [r.ref.toString(), r.lastReadAt]));
 };
 
-// GET /api/chat/conversations — my match chats + my server chats, newest first
+// GET /api/chat/conversations
 exports.getConversations = async (req, res, next) => {
   try {
     const [games, servers] = await Promise.all([
@@ -70,7 +70,7 @@ exports.getConversations = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-// GET /api/chat/game/:gameId   (players + moderators as evidence)
+// GET /api/chat/game/:gameId
 exports.getGameMessages = async (req, res, next) => {
   try {
     const { gameId } = req.params;
@@ -129,18 +129,21 @@ exports.sendMessage = async (req, res, next) => {
       if (!server.members.some((m) => m.toString() === req.user._id.toString())) throw new AppError("You are not a member of this server.", 403);
     }
 
+    // Upload screenshot to Cloudinary (if a file was sent)
+    let screenshotUrl = req.body.screenshotUrl || null;
+    if (req.file) {
+      screenshotUrl = await uploadBuffer(req.file.buffer, "wevo/chat");
+    }
+
     const message = await Message.create({
       sender: req.user._id, game: gameId || null, server: serverId || null,
       content: content || null,
-      screenshotUrl: req.file ? fileUrl(req.file) : req.body.screenshotUrl || null,
+      screenshotUrl,
       messageType,
     });
     await message.populate("sender", "username photoUrl");
 
-    // Room broadcast for people currently inside the chat
     notifService.emit(gameId ? `game:${gameId}` : `server:${serverId}`, "message:new", message.toJSON());
-
-    // Preview update for everyone's ChatScreen (even if not in the room)
     await broadcastConversationUpdate(gameId ? "game" : "server", gameId || serverId, message);
 
     res.status(201).json({ status: "success", data: { message } });
@@ -161,15 +164,13 @@ exports.deleteMessage = async (req, res, next) => {
 
     await message.deleteOne();
     notifService.emit(room, "message:deleted", { id: message._id });
-
-    // The deleted message may have been the conversation preview — tell clients to refetch.
     await broadcastConversationRefetch(kind, id);
 
     res.status(200).json({ status: "success", data: { message: "Message deleted." } });
   } catch (err) { next(err); }
 };
 
-// POST /api/chat/read  { gameId? , serverId? }
+// POST /api/chat/read
 exports.markRead = async (req, res, next) => {
   try {
     const { gameId, serverId } = req.body;

@@ -1,5 +1,4 @@
 // src/app.js
-const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -21,7 +20,7 @@ const app = express();
 
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
-// Allow the mobile / web client to load uploaded images from this API
+// CORS + security headers (images are now served from Cloudinary, not this API)
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({ origin: process.env.ALLOWED_ORIGINS?.split(",") || "*", credentials: true }));
 
@@ -40,12 +39,12 @@ app.use((req, res, next) => {
   express.json({ limit: "10mb" })(req, res, next);
 });
 app.use(express.urlencoded({ extended: true }));
+
 if (process.env.NODE_ENV !== "test") {
   app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 }
 
-// Uploaded avatars / screenshots / post images
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads"), { maxAge: "7d" }));
+// NOTE: /uploads static serving removed — files are stored on Cloudinary now.
 
 app.get("/health", (req, res) =>
   res.json({ success: true, status: "ok", timestamp: new Date().toISOString() })

@@ -2,12 +2,12 @@
 // Lightweight, rule-based suspicious-behaviour checks. Flags are shown to
 // moderators in the review queue — they never auto-punish anyone.
 const crypto = require("crypto");
-const fs = require("fs");
 const { Game, User } = require("../models");
 
-exports.hashFile = async (filePath) => {
-  const buf = await fs.promises.readFile(filePath);
-  return crypto.createHash("sha256").update(buf).digest("hex");
+/** Hash a Buffer (from multer memoryStorage) — no disk I/O needed. */
+exports.hashBuffer = (buffer) => {
+  if (!buffer) return null;
+  return crypto.createHash("sha256").update(buffer).digest("hex");
 };
 
 /**

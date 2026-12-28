@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const { User, Follow, Post, Game, Transaction } = require("../models");
 const AppError = require("../utils/AppError");
 const notifService = require("../services/notification.service");
-const { fileUrl } = require("../middleware/upload");
+const { uploadBuffer } = require("../utils/cloudinaryUpload");
 
 const lossFilter = (userId) => ({
   status: "COMPLETED",
@@ -93,7 +93,12 @@ exports.updateProfile = async (req, res, next) => {
     }
     if (bio !== undefined) updates.bio = String(bio).slice(0, 300);
     if (photoUrl !== undefined) updates.photoUrl = photoUrl;
-    if (req.file) updates.photoUrl = fileUrl(req.file);
+
+    // Upload avatar to Cloudinary (if a file was sent)
+    if (req.file) {
+      updates.photoUrl = await uploadBuffer(req.file.buffer, "wevo/avatars");
+      console.log("[cloudinary] avatar uploaded ->", updates.photoUrl);
+    }
 
     const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
     res.status(200).json({ status: "success", data: { user } });
@@ -101,7 +106,6 @@ exports.updateProfile = async (req, res, next) => {
 };
 
 // ── Settings ──────────────────────────────────────────────────────────────────
-// GET /api/profile/settings
 exports.getSettings = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id).select("settings");
@@ -109,7 +113,6 @@ exports.getSettings = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-// PATCH /api/profile/settings  { notifications:{…}, privacy:{…}, region }
 exports.updateSettings = async (req, res, next) => {
   try {
     const { notifications, privacy, region } = req.body;
@@ -215,15 +218,20 @@ exports.createPost = async (req, res, next) => {
   try {
     const content = (req.body.content || "").trim();
     if (!content && !req.file) throw new AppError("Write something or attach an image.", 400);
+
+    // Upload post image to Cloudinary (if a file was sent)
+    let imageUrl = null;
+    if (req.file) imageUrl = await uploadBuffer(req.file.buffer, "wevo/posts");
+
     const post = await Post.create({
-      user: req.user._id, content: content || null, imageUrl: fileUrl(req.file),
+      user: req.user._id, content: content || null, imageUrl,
     });
     await post.populate("user", "username photoUrl isVerified");
     res.status(201).json({ status: "success", data: { post: withLiked(post, req.user._id) } });
   } catch (err) { next(err); }
 };
 
-// GET /api/profile/feed — posts from people I follow + mine
+// GET /api/profile/feed
 exports.getFeed = async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page || 1));
