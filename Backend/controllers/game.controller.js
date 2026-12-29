@@ -1,11 +1,12 @@
 // src/controllers/game.controller.js
+const crypto = require("crypto");
 const { Game, User, Server, Message, Report, Follow } = require("../models");
 const AppError = require("../utils/AppError");
 const coinService = require("../services/coin.service");
 const notifService = require("../services/notification.service");
 const antiCheat = require("../services/antiCheat.service");
 const { broadcastConversationUpdate } = require("../services/conversation.service");
-const { fileUrl } = require("../middleware/upload");
+const { uploadBuffer } = require("../utils/cloudinaryUpload");
 
 const GAME_TYPES = ["PUBG_MOBILE", "EIGHT_BALL", "FIFA_PS5", "ONLINE_BROWSER", "OTHER"];
 const MAX_STAKE = Number(process.env.MAX_STAKE || 1000000);
@@ -225,15 +226,23 @@ exports.submitScreenshot = async (req, res, next) => {
   try {
     const { gameId } = req.body;
     if (!gameId) throw new AppError("gameId is required.", 400);
-    const screenshotUrl = req.file ? fileUrl(req.file) : req.body.screenshotUrl;
-    if (!screenshotUrl) throw new AppError("A screenshot file or URL is required.", 400);
 
     const game = await Game.findById(gameId);
     if (!game) throw new AppError("Game not found.", 404);
     if (game.status !== "IN_PROGRESS") throw new AppError("Game is not currently in progress.", 400);
     if (!isParticipant(game, req.user._id)) throw new AppError("You are not a participant in this game.", 403);
 
-    const hash = req.file ? await antiCheat.hashFile(req.file.path) : null;
+    // 1. Hash the buffer (memoryStorage) + upload to Cloudinary
+    let screenshotUrl = req.body.screenshotUrl || null;
+    let hash = null;
+    if (req.file) {
+      if (!req.file.buffer) throw new AppError("Uploaded file is invalid.", 400);
+      hash = crypto.createHash("sha256").update(req.file.buffer).digest("hex");
+      screenshotUrl = await uploadBuffer(req.file.buffer, "wevo/results");
+    }
+    if (!screenshotUrl) throw new AppError("A screenshot file or URL is required.", 400);
+
+    // 2. Update the game
     game.screenshotUrl = screenshotUrl;
     game.screenshotHash = hash;
     game.submittedBy = req.user._id;
@@ -242,6 +251,7 @@ exports.submitScreenshot = async (req, res, next) => {
     game.flags = await antiCheat.evaluate(game, { screenshotHash: hash, submitterId: req.user._id });
     await game.save();
 
+    // 3. Post the screenshot into the match chat
     const shotMsg = await Message.create({
       sender: req.user._id, game: game._id, messageType: "SCREENSHOT", screenshotUrl,
       content: req.body.claim === "LOSS" ? "Admitted defeat — result screenshot attached." : "Claims the win — result screenshot attached.",
@@ -253,6 +263,7 @@ exports.submitScreenshot = async (req, res, next) => {
       stakeAmount: game.stakeAmount,
     });
 
+    // 4. Notify the opponent
     await notifService.send(otherPlayer(game, req.user._id), {
       type: "GAME_RESULT", title: "Result submitted 📸",
       body: `${req.user.username} submitted a result. A moderator will verify it — you can dispute it.`, data: { gameId: game._id },
