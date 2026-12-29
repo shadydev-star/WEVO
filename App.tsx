@@ -3,7 +3,6 @@ import { Animated, BackHandler, Platform, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Sora_600SemiBold, Sora_700Bold } from '@expo-google-fonts/sora';
-import { PaystackModalHost } from 'react-native-paystack-modal';
 
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -150,8 +149,6 @@ export default function App() {
             <NavProvider>
               <RealtimeProvider>
                 <Root />
-                {/* Paystack modal host is native-only (WebView-based). On web, checkout opens in a new tab. */}
-                {Platform.OS !== 'web' && <PaystackModalHost />}
               </RealtimeProvider>
             </NavProvider>
           </AuthProvider>
