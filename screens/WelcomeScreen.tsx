@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing, NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Easing, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Logo from '../components/Logo';
 import Glow from '../components/Glow';
-import { Button } from '../components/ui';
+import { Button, IconButton } from '../components/ui';
 import { Fonts, Type } from '../styles/tokens';
+import { TERMS_TEXT, PRIVACY_TEXT } from './LegalScreen';
 
 const native = Platform.OS !== 'web';
 const MAX_W = 520;
@@ -28,6 +29,7 @@ export default function WelcomeScreen({ onCreate, onSignIn }: { onCreate: () => 
   const [pw, setPw] = useState(Math.min(Dimensions.get('window').width, MAX_W));
   const pwRef = useRef(pw);
   pwRef.current = pw;
+  const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null);
 
   // Orchestrated reveal: glow → mark → words → pager → actions
   const glow = useRef(new Animated.Value(0)).current;
@@ -113,7 +115,28 @@ export default function WelcomeScreen({ onCreate, onSignIn }: { onCreate: () => 
         <Button title="Create account" onPress={onCreate} icon="arrow-forward" />
         <Button title="I already have an account" onPress={onSignIn} variant="outline" />
         <Text style={s.legal}>18+ only · Stake responsibly · Moderated matches</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
+          <Text style={s.legalLink} onPress={() => setLegal('terms')}>Terms of Service</Text>
+          <Text style={s.legalLink} onPress={() => setLegal('privacy')}>Privacy Policy</Text>
+        </View>
       </Animated.View>
+
+      {/* Pre-login legal modal */}
+      <Modal visible={!!legal} animationType="slide" onRequestClose={() => setLegal(null)}>
+        <View style={{ flex: 1, backgroundColor: C.bg }}>
+          <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <IconButton icon="chevron-back" onPress={() => setLegal(null)} />
+            <Text style={{ color: C.text, fontWeight: '800', fontSize: 20 }}>
+              {legal === 'terms' ? 'Terms of Service' : 'Privacy Policy'}
+            </Text>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+            <Text style={{ color: C.sub, fontSize: 14, lineHeight: 22 }}>
+              {legal === 'terms' ? TERMS_TEXT : PRIVACY_TEXT}
+            </Text>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -131,4 +154,5 @@ const s = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.border },
   dotOn: { width: 20, backgroundColor: C.brand },
   legal: { color: '#6E6488', fontSize: 12, textAlign: 'center', marginTop: 2 },
+  legalLink: { color: C.soft, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
 });

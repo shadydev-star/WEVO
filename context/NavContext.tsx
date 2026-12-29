@@ -4,7 +4,7 @@ import type { AppNotification } from '../types';
 export type TabName = 'Profile' | 'Chat' | 'Servers' | 'Notifications' | 'Settings';
 export type RouteName =
   | 'UserProfile' | 'ChatRoom' | 'ServerDetail' | 'Wallet' | 'Security' | 'Moderation' | 'Blocked'
-  | 'PostDetail';
+  | 'PostDetail' | 'Legal';
 
 export interface Route { key: number; name: RouteName; params?: any }
 

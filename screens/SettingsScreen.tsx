@@ -170,8 +170,16 @@ export default function SettingsScreen() {
         <SectionHeader title="Help" />
         <Group>
           <Row icon="help-circle-outline" label="Help & support" sub={SUPPORT_EMAIL} onPress={() => setHelpOpen(true)} />
-          {!!TERMS_URL && <Row icon="document-text-outline" label="Terms of service" onPress={() => open(TERMS_URL)} />}
-          {!!PRIVACY_URL && <Row icon="lock-closed-outline" label="Privacy policy" onPress={() => open(PRIVACY_URL)} />}
+          <Row
+            icon="document-text-outline"
+            label="Terms of service"
+            onPress={() => (TERMS_URL ? open(TERMS_URL) : nav.push('Legal', { kind: 'terms' }))}
+          />
+          <Row
+            icon="lock-closed-outline"
+            label="Privacy policy"
+            onPress={() => (PRIVACY_URL ? open(PRIVACY_URL) : nav.push('Legal', { kind: 'privacy' }))}
+          />
         </Group>
 
         <View style={{ marginTop: 24 }}><Button title="Sign out" icon="log-out-outline" variant="outline" onPress={logout} /></View>

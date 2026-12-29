@@ -30,6 +30,7 @@ import SecurityScreen from './screens/SecurityScreen';
 import ModerationScreen from './screens/ModerationScreen';
 import BlockedScreen from './screens/BlockedScreen';
 import PostDetailScreen from './screens/PostDetailScreen';
+import LegalScreen from './screens/LegalScreen';
 
 const native = Platform.OS !== 'web';
 
@@ -50,6 +51,7 @@ function Overlay({ route, depth }: { route: Route; depth: number }) {
     case 'Moderation': body = <ModerationScreen />; break;
     case 'Blocked': body = <BlockedScreen />; break;
     case 'PostDetail': body = <PostDetailScreen postId={p.postId} focusComments={p.focusComments} />; break;
+    case 'Legal': body = <LegalScreen kind={p.kind} />; break;
   }
   return (
     <Animated.View
@@ -69,6 +71,7 @@ function Main() {
   const { unread, totalChatUnread } = useRealtime();
 
   useEffect(() => {
+    if (Platform.OS === 'web') return; // BackHandler is Android/iOS only
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (stack.length > 0) { pop(); return true; }
       if (tab !== 'Profile') { setTab('Profile'); return true; }
@@ -147,7 +150,8 @@ export default function App() {
             <NavProvider>
               <RealtimeProvider>
                 <Root />
-                <PaystackModalHost />
+                {/* Paystack modal host is native-only (WebView-based). On web, checkout opens in a new tab. */}
+                {Platform.OS !== 'web' && <PaystackModalHost />}
               </RealtimeProvider>
             </NavProvider>
           </AuthProvider>
