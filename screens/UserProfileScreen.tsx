@@ -6,7 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNav } from '../context/NavContext';
 import { api } from '../services/api';
-import { Button, Card, EmptyState, IconButton, ListSkeleton, Sheet, Field } from '../components/ui';
+import { Button, Card, EmptyState, IconButton, ListSkeleton, PressableScale, Sheet, Field } from '../components/ui';
 import ProfileHeader, { Stat } from '../components/ProfileHeader';
 import PostCard from '../components/PostCard';
 import ChallengeSheet from '../components/ChallengeSheet';
@@ -92,7 +92,9 @@ export default function UserProfileScreen({ userId }: { userId: string }) {
                 <Stat label="Wins" value={u.wins ?? 0} />
                 <Stat label="Losses" value={u.losses ?? 0} />
                 <Stat label="Win rate" value={u.winRate ?? 0} suffix="%" />
-                <Stat label="Followers" value={u.followerCount ?? 0} />
+                <PressableScale onPress={() => nav.push('Followers', { userId: u.id, initialTab: 'followers' })} haptic={false} style={{ flex: 1 }}>
+                  <Stat label="Followers" value={u.followerCount ?? 0} />
+                </PressableScale>
               </Card>
               {!!u.badges?.length && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>

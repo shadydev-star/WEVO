@@ -30,6 +30,7 @@ import ModerationScreen from './screens/ModerationScreen';
 import BlockedScreen from './screens/BlockedScreen';
 import PostDetailScreen from './screens/PostDetailScreen';
 import LegalScreen from './screens/LegalScreen';
+import FollowersScreen from './screens/FollowersScreen';
 
 const native = Platform.OS !== 'web';
 
@@ -51,6 +52,7 @@ function Overlay({ route, depth }: { route: Route; depth: number }) {
     case 'Blocked': body = <BlockedScreen />; break;
     case 'PostDetail': body = <PostDetailScreen postId={p.postId} focusComments={p.focusComments} />; break;
     case 'Legal': body = <LegalScreen kind={p.kind} />; break;
+    case 'Followers': body = <FollowersScreen userId={p.userId} initialTab={p.initialTab} />; break;
   }
   return (
     <Animated.View
@@ -70,7 +72,7 @@ function Main() {
   const { unread, totalChatUnread } = useRealtime();
 
   useEffect(() => {
-    if (Platform.OS === 'web') return; // BackHandler is Android/iOS only
+    if (Platform.OS === 'web') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (stack.length > 0) { pop(); return true; }
       if (tab !== 'Profile') { setTab('Profile'); return true; }
@@ -122,7 +124,7 @@ function Root() {
   let forceLight = false;
   if (booting) { content = <Splash />; forceLight = true; }
   else if (!user) {
-    forceLight = true; // welcome + auth are always dark-branded
+    forceLight = true;
     content = stage === 'welcome'
       ? <WelcomeScreen onCreate={() => setStage('register')} onSignIn={() => setStage('login')} />
       : <AuthScreen key={stage} initial={stage} onBack={() => setStage('welcome')} />;

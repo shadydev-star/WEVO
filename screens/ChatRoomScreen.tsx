@@ -56,14 +56,12 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
   const roomKey = gameId ? { gameId } : { serverId };
   const pageSize = isGame ? PAGE_SIZE_GAME : PAGE_SIZE_SERVER;
 
-  // Mark this conversation as read while viewing it
   useEffect(() => {
     const kind = isGame ? 'game' : 'server';
     setCurrentRoom(kind, roomId);
     return () => clearCurrentRoom();
   }, [roomId, isGame, setCurrentRoom, clearCurrentRoom]);
 
-  // ── load (page 1) ──────────────────────────────────────────────────────────
   const load = useCallback(async () => {
     try {
       if (isGame) {
@@ -86,7 +84,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
 
   useEffect(() => { load(); }, [load]);
 
-  // ── older pages (scroll-up in inverted list) ───────────────────────────────
   const loadOlder = useCallback(async () => {
     if (loadingOlder || !hasMore) return;
     setLoadingOlder(true);
@@ -109,7 +106,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
     } finally { setLoadingOlder(false); }
   }, [loadingOlder, hasMore, page, isGame, gameId, serverId, pageSize, toast]);
 
-  // ── realtime ───────────────────────────────────────────────────────────────
   useEffect(() => {
     const leave = joinRoom(isGame ? 'game' : 'server', roomId);
     const s = getSocket();
@@ -135,7 +131,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
     };
   }, [roomId, isGame, gameId, me]);
 
-  // ── derived state ──────────────────────────────────────────────────────────
   const isP1 = game?.player1.id === me;
   const isP2 = game?.player2?.id === me;
   const isPlayer = isP1 || isP2;
@@ -146,7 +141,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
   const latestOfferId = useMemo(() => [...messages].reverse().find((m) => m.messageType === 'COIN_OFFER')?.id, [messages]);
   const data = useMemo(() => [...messages].reverse(), [messages]);
 
-  // ── actions ────────────────────────────────────────────────────────────────
   const run = async (key: string, fn: () => Promise<any>, ok?: string) => {
     setBusy(key);
     try { const r = await fn(); if (r?.data?.game) setGame(r.data.game); if (ok) toast.show(ok, 'success'); notifyHaptic('success'); refreshUser(); return true; }
@@ -216,9 +210,12 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
     if (await run('submit', () => api.upload('POST', '/api/game/submit_screenshot', form), 'Submitted for moderator review')) { setResultOpen(false); setShot(null); }
   };
 
-  // ── render pieces ──────────────────────────────────────────────────────────
   const renderMessage = ({ item: m }: { item: Message }) => {
     const mine = m.sender.id === me;
+    const openSender = () => {
+      if (!mine && m.sender?.id) nav.push('UserProfile', { userId: m.sender.id });
+    };
+
     if (m.messageType === 'SYSTEM') {
       return (
         <View style={{ alignItems: 'center', marginVertical: 8, paddingHorizontal: 24 }}>
@@ -226,6 +223,7 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         </View>
       );
     }
+
     if (m.messageType === 'COIN_OFFER') {
       let amount = m.metadata?.amount;
       if (amount == null) { try { amount = JSON.parse(m.content || '{}').amount; } catch {} }
@@ -234,7 +232,9 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
       return (
         <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', marginVertical: 6, maxWidth: '82%' }}>
           <View style={{ backgroundColor: colors.surfaceLight, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: live ? colors.gold : colors.border, minWidth: 210 }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>{mine ? 'YOUR STAKE OFFER' : `${m.sender.username.toUpperCase()} OFFERS`}</Text>
+            <Pressable onPress={openSender} disabled={mine}>
+              <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>{mine ? 'YOUR STAKE OFFER' : `${m.sender.username.toUpperCase()} OFFERS`}</Text>
+            </Pressable>
             <Coins amount={amount ?? 0} size={22} style={{ marginVertical: 6 }} />
             <Text style={{ color: colors.textTertiary, fontSize: 12 }}>per player · winner takes {((amount ?? 0) * 2).toLocaleString()}</Text>
             {live && fromOther && isPlayer && (
@@ -249,12 +249,21 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         </View>
       );
     }
+
     const isShot = m.messageType === 'SCREENSHOT' && !!m.screenshotUrl;
     return (
       <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', marginVertical: 3, maxWidth: '82%', flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-        {!mine && <Avatar uri={m.sender.photoUrl} name={m.sender.username} size={28} />}
+        {!mine && (
+          <PressableScale onPress={openSender} haptic={false} scaleTo={0.95}>
+            <Avatar uri={m.sender.photoUrl} name={m.sender.username} size={28} />
+          </PressableScale>
+        )}
         <View>
-          {!mine && !isGame && <Text style={{ color: colors.textGold, fontSize: 11, fontWeight: '800', marginBottom: 2, marginLeft: 4 }}>{m.sender.username}</Text>}
+          {!mine && !isGame && (
+            <Pressable onPress={openSender}>
+              <Text style={{ color: colors.textGold, fontSize: 11, fontWeight: '800', marginBottom: 2, marginLeft: 4 }}>{m.sender.username}</Text>
+            </Pressable>
+          )}
           {mine ? (
             <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={{ borderRadius: 20, borderBottomRightRadius: 6, padding: isShot ? 4 : 12, paddingHorizontal: isShot ? 4 : 14 }}>
               <Bubble m={m} fg={colors.onPrimary} onImage={setViewer} />
@@ -271,7 +280,7 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
   };
 
   const meta = status ? statusMeta(status) : null;
-  const subtitle = isGame && game ? `${gameLabel(game.gameType)} · ${game.stakeAmount.toLocaleString()} coins each` : 'Server chat';
+  const subtitle = isGame && game ? `${gameLabel(game.gameType)} · ${game.stakeAmount.toLocaleString()} coins each` : 'Room chat';
 
   const banner = (icon: keyof typeof Ionicons.glyphMap, tone: string, msg: string, children?: React.ReactNode) => (
     <View style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: tone + '1F', borderWidth: 1, borderColor: tone + '55' }}>
@@ -316,7 +325,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* header */}
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }}>
         <IconButton icon="chevron-back" onPress={() => nav.pop()} />
         {isGame && other ? (
@@ -331,7 +339,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         {meta && <Pill label={meta.label} tone={meta.tone} />}
       </View>
 
-      {/* action banner (outside the inverted list so it sits under the header) */}
       {!loading && !error && actionPanel() && (
         <View style={{ paddingTop: 8 }}>{actionPanel()}</View>
       )}
@@ -357,7 +364,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         />
       )}
 
-      {/* composer */}
       {canChat ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }}>
           <IconButton icon="camera-outline" onPress={attach} />
@@ -377,7 +383,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         </View>
       )}
 
-      {/* offer sheet */}
       <Sheet visible={offerOpen} onClose={() => setOfferOpen(false)} title="Offer a stake"
         footer={<Button title="Send offer" icon="send" onPress={sendOffer} loading={busy === 'offer'} />}>
         <Text style={{ color: colors.textSecondary, marginBottom: 12, lineHeight: 20 }}>Each player puts in this amount. The winner takes the full pot after the moderator confirms.</Text>
@@ -387,7 +392,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         </View>
       </Sheet>
 
-      {/* result sheet */}
       <Sheet visible={resultOpen} onClose={() => setResultOpen(false)} title="Submit result"
         footer={<Button title="Send to moderators" icon="shield-checkmark" onPress={submitResult} loading={busy === 'submit'} disabled={!shot} />}>
         <Text style={{ color: colors.textSecondary, marginBottom: 14, lineHeight: 20 }}>Be honest — moderators review the chat and screenshot, and fake results can get your account suspended.</Text>
@@ -403,7 +407,6 @@ export default function ChatRoomScreen({ gameId, serverId, title }: { gameId?: s
         )}
       </Sheet>
 
-      {/* full-screen image viewer */}
       <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
         <Pressable onPress={() => setViewer(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.94)', alignItems: 'center', justifyContent: 'center' }}>
           {viewer && <Image source={{ uri: resolveUrl(viewer) }} style={{ width: '100%', height: '80%' }} resizeMode="contain" />}

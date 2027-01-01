@@ -91,12 +91,14 @@ export default function ProfileScreen() {
           </PressableScale>
         </FadeIn>
 
-        <FadeIn delay={80}>
+       <FadeIn delay={80}>
           <Card style={{ flexDirection: 'row', marginTop: 14, paddingVertical: 18 }}>
             <Stat label="Wins" value={me.wins ?? 0} />
             <Stat label="Losses" value={me.losses ?? 0} />
             <Stat label="Win rate" value={me.winRate ?? 0} suffix="%" />
-            <Stat label="Followers" value={me.followerCount ?? 0} />
+            <PressableScale onPress={() => nav.push('Followers', { userId: me.id, initialTab: 'followers' })} haptic={false} style={{ flex: 1 }}>
+              <Stat label="Followers" value={me.followerCount ?? 0} />
+            </PressableScale>
           </Card>
         </FadeIn>
 
