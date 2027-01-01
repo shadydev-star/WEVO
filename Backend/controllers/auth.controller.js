@@ -1,9 +1,11 @@
 // src/controllers/auth.controller.js
+const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { User } = require("../models");
 const AppError = require("../utils/AppError");
 const totp = require("../utils/totp");
+const { sendMail } = require("../utils/mailer");
 
 const signTokens = (user) => {
   const payload = { userId: user._id, tv: user.tokenVersion || 0 };
@@ -15,6 +17,9 @@ const signTokens = (user) => {
 
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,30}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const RESET_TTL_MIN = 15;
+const hashCode = (code) => crypto.createHash("sha256").update(String(code)).digest("hex");
 
 const ok = (res, status, user, extra = {}) =>
   res.status(status).json({ success: true, status: "success", user, ...extra });
@@ -170,5 +175,59 @@ exports.disable2FA = async (req, res, next) => {
     user.twoFASecret = null;
     await user.save();
     res.json({ success: true, status: "success", twoFAEnabled: false });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/forgot-password  { email }
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    if (!email) throw new AppError("Email is required", 400);
+
+    const user = await User.findOne({ email });
+    // Always respond success — don't reveal whether the email exists.
+    if (user) {
+      const code = String(Math.floor(100000 + Math.random() * 900000)); // 6 digits
+      user.resetCodeHash = hashCode(code);
+      user.resetCodeExpires = new Date(Date.now() + RESET_TTL_MIN * 60000);
+      await user.save();
+
+      await sendMail({
+        to: email,
+        subject: "Your WEVO password reset code",
+        text: `Your WEVO reset code is ${code}. It expires in ${RESET_TTL_MIN} minutes.\n\nIf you didn't request this, ignore this email.`,
+        html: `<p>Your WEVO reset code is <b style="font-size:20px;letter-spacing:2px">${code}</b>.</p><p>It expires in ${RESET_TTL_MIN} minutes.</p><p>If you didn't request this, ignore this email.</p>`,
+      });
+
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[auth] forgot-password code for ${email}: ${code}`);
+      }
+    }
+
+    res.json({ success: true, status: "success", message: "If that email exists, a reset code was sent." });
+  } catch (err) { next(err); }
+};
+
+// POST /api/auth/reset-password  { email, code, newPassword }
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const { code, newPassword } = req.body;
+    if (!email || !code || !newPassword) throw new AppError("email, code and newPassword are required", 400);
+    if (newPassword.length < 8) throw new AppError("New password must be at least 8 characters", 400);
+
+    const user = await User.findOne({ email }).select("+resetCodeHash +resetCodeExpires +passwordHash");
+    if (!user || !user.resetCodeHash || !user.resetCodeExpires || user.resetCodeExpires < new Date()) {
+      throw new AppError("Invalid or expired reset code", 400);
+    }
+    if (hashCode(code) !== user.resetCodeHash) throw new AppError("Invalid or expired reset code", 400);
+
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
+    user.resetCodeHash = null;
+    user.resetCodeExpires = null;
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out all devices
+    await user.save();
+
+    res.json({ success: true, status: "success", message: "Password reset. Sign in with your new password." });
   } catch (err) { next(err); }
 };

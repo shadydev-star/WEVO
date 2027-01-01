@@ -7,6 +7,8 @@ const { authenticate } = require("../middleware/auth");
 router.post("/register", ctrl.register);
 router.post("/login", ctrl.login);
 router.post("/refresh", ctrl.refresh);
+router.post("/forgot-password", ctrl.forgotPassword);
+router.post("/reset-password", ctrl.resetPassword);
 
 // Protected
 router.get("/me", authenticate, ctrl.me);

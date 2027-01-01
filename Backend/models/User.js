@@ -39,6 +39,8 @@ const userSchema = new mongoose.Schema(
     pinLockedUntil: { type: Date, default: null, select: false },
     twoFASecret:  { type: String, default: null, select: false },
     twoFAEnabled: { type: Boolean, default: false },
+    resetCodeHash:    { type: String, default: null, select: false },
+    resetCodeExpires: { type: Date, default: null, select: false },
     tokenVersion: { type: Number, default: 0 },
     isBanned:     { type: Boolean, default: false },
     banReason:    { type: String, default: null },
@@ -61,6 +63,8 @@ const userSchema = new mongoose.Schema(
         delete ret.pinFailCount;
         delete ret.pinLockedUntil;
         delete ret.twoFASecret;
+        delete ret.resetCodeHash;
+        delete ret.resetCodeExpires;
         delete ret.tokenVersion;
         return ret;
       },
