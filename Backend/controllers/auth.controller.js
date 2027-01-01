@@ -5,7 +5,6 @@ const jwt = require("jsonwebtoken");
 const { User } = require("../models");
 const AppError = require("../utils/AppError");
 const totp = require("../utils/totp");
-const { sendMail } = require("../utils/mailer");
 
 const signTokens = (user) => {
   const payload = { userId: user._id, tv: user.tokenVersion || 0 };
@@ -192,19 +191,11 @@ exports.forgotPassword = async (req, res, next) => {
       user.resetCodeExpires = new Date(Date.now() + RESET_TTL_MIN * 60000);
       await user.save();
 
-      await sendMail({
-        to: email,
-        subject: "Your WEVO password reset code",
-        text: `Your WEVO reset code is ${code}. It expires in ${RESET_TTL_MIN} minutes.\n\nIf you didn't request this, ignore this email.`,
-        html: `<p>Your WEVO reset code is <b style="font-size:20px;letter-spacing:2px">${code}</b>.</p><p>It expires in ${RESET_TTL_MIN} minutes.</p><p>If you didn't request this, ignore this email.</p>`,
-      });
-
-      if (process.env.NODE_ENV !== "production") {
-        console.log(`[auth] forgot-password code for ${email}: ${code}`);
-      }
+      // TEMP: log the code to the backend terminal until SMTP is wired up.
+      console.log(`[auth] password reset code for ${email}: ${code} (expires in ${RESET_TTL_MIN} min)`);
     }
 
-    res.json({ success: true, status: "success", message: "If that email exists, a reset code was sent." });
+    res.json({ success: true, status: "success", message: "If that email exists, a reset code was generated." });
   } catch (err) { next(err); }
 };
 
