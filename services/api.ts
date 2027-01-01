@@ -32,7 +32,7 @@ let onAuthLost: (() => void) | null = null;
 let refreshing: Promise<boolean> | null = null;
 
 const KEY = 'coins_tokens_v1';
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 30_000;   // bumped from 15s — Render free tier cold starts take ~15-30s
 const UPLOAD_TIMEOUT_MS = 60_000;
 
 export const setAuthLostHandler = (fn: () => void) => { onAuthLost = fn; };
@@ -93,7 +93,7 @@ export async function getFreshToken(): Promise<string | null> {
   return tokens?.accessToken ?? null;
 }
 
-interface Opts { auth?: boolean; form?: FormData; query?: Record<string, any> }
+interface Opts { auth?: boolean; form?: FormData; query?: Record<string, any>; timeoutMs?: number }
 
 /** Wrap fetch with a timeout so a dead server doesn't hang forever. */
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
@@ -108,7 +108,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
 
 async function request<T = any>(method: string, path: string, body?: any, opts: Opts = {}): Promise<T> {
   const auth = opts.auth !== false;
-  const timeoutMs = opts.form ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+  const timeoutMs = opts.timeoutMs ?? (opts.form ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
   let url = `${API_URL}${path}`;
   if (opts.query) {
@@ -142,14 +142,23 @@ async function request<T = any>(method: string, path: string, body?: any, opts: 
       else { await clearTokens(); onAuthLost?.(); }
     }
   } catch (err: any) {
-    console.log('[api] fetch failed:', method, url, '| name:', err?.name, '| message:', err?.message, '| isForm:', !!opts.form);
     const aborted = err?.name === 'AbortError';
-    const message = aborted
-      ? 'The server took too long to respond. Check your connection and try again.'
+    const canceled = /canceled|cancelled|aborted/i.test(String(err?.message || ''));
+    console.log(
+      '[api] fetch failed:', method, url,
+      '| name:', err?.name,
+      '| message:', err?.message,
+      '| canceled:', canceled,
+      '| timeoutMs:', timeoutMs,
+      '| isForm:', !!opts.form
+    );
+    const isTimeout = aborted || canceled;
+    const message = isTimeout
+      ? `The server took too long to respond${timeoutMs >= 30_000 ? ' — it may be waking up, try again in a moment.' : '.'}`
       : 'Cannot reach the server. Check your connection and API address.';
     throw new ApiError(message, 0, undefined, {
-      code: aborted ? 'TIMEOUT' : 'NETWORK',
-      isTimeout: aborted,
+      code: isTimeout ? 'TIMEOUT' : 'NETWORK',
+      isTimeout,
     });
   }
 
@@ -190,16 +199,8 @@ export const api = {
 
 /**
  * Build a multipart file part for FormData.
- *
- * Expo SDK 56+ ships `expo/fetch` as the global fetch, which rejects the classic
- * React Native `{ uri, name, type }` descriptor with "Unsupported FormDataPart
- * implementation". `expo-file-system`'s `File` extends Blob and is accepted by
- * both `expo/fetch` and the browser's native FormData.
  */
 export const filePart = (uri: string, name = 'upload.jpg', type = 'image/jpeg'): Blob => {
   const file = new ExpoFile(uri);
-  // Optional: preserve the requested name/type for servers that inspect the filename.
-  // `File` already derives the name from the URI; if you need a specific name,
-  // set it via FormData.append(form, field, part, name) at the call site.
   return file as unknown as Blob;
 };

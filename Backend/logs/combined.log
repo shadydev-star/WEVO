@@ -8404,3 +8404,47 @@
 [2027-01-01 14:39:43] INFO: MongoDB reconnected
 [2027-01-01 14:42:58] WARN: MongoDB disconnected
 [2027-01-01 15:00:20] WARN: MongoDB disconnected
+[2027-01-01 15:14:44] INFO: MongoDB connected → cluster0-shard-00-00.arplt.mongodb.net / coins_app
+[2027-01-01 15:14:44] INFO: [Socket] Socket.io initialised
+[2027-01-01 15:14:44] INFO: 🚀 WEVO Server running on port 5000
+[2027-01-01 15:14:44] INFO: 🌍 Environment: development
+[2027-01-01 15:14:45] INFO: Mongoose → readreceipts.createIndex
+[2027-01-01 15:14:45] INFO: Mongoose → pendingdeposits.createIndex
+[2027-01-01 15:14:45] INFO: Mongoose → follows.createIndex
+[2027-01-01 15:14:45] INFO: Mongoose → posts.createIndex
+[2027-01-01 15:14:45] INFO: Mongoose → servers.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → games.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → messages.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → reports.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → notifications.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → users.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → transactions.createIndex
+[2027-01-01 15:14:46] INFO: Mongoose → readies.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → auditlogs.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → pendingdeposits.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → follows.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → posts.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → servers.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → games.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → messages.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → reports.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → users.createIndex
+[2027-01-01 15:14:47] INFO: Mongoose → badges.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → readies.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → auditlogs.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → pendingdeposits.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → ads.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → servers.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → games.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → reports.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → servers.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → games.createIndex
+[2027-01-01 15:14:48] INFO: Mongoose → servers.createIndex
+[2027-01-01 15:14:49] INFO: Mongoose → games.createIndex
+[2027-01-01 15:14:49] INFO: Mongoose → transactions.createIndex
+[2027-01-01 15:14:49] INFO: Mongoose → servers.createIndex
+[2027-01-01 15:14:49] INFO: Mongoose → transactions.createIndex
+[2027-01-01 15:14:49] INFO: Mongoose → transactions.createIndex
+[2027-01-01 15:15:44] INFO: MongoDB reconnected
+[2027-01-01 15:15:56] WARN: MongoDB disconnected
+[2027-01-01 15:16:08] INFO: MongoDB reconnected
